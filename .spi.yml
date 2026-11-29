@@ -1,4 +1,7 @@
 version: 1
+external_links:
+  documentation: "https://docs.scui.dev"
+
 builder:
   configs:
   - platform: linux
