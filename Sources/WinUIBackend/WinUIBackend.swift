@@ -2072,16 +2072,38 @@ public final class WinUIBackend:
                     let subGeo = GeometryGroup()
                     applyActions(actions, to: subGeo.children)
                     geometry.append(subGeo)
+                case .closeSubpath:
+                    if geometry.size > 0,
+                       let pathGeometry = geometry.getAt(geometry.size - 1) as? PathGeometry,
+                       pathGeometry.figures.size > 0
+                    {
+                        let figure = pathGeometry.figures.getAt(pathGeometry.figures.size - 1)!
+                        figure.isClosed = true
+
+                        lastPoint = figure.startPoint
+                        
+                        let newFigure = PathFigure()
+                        newFigure.startPoint = lastPoint
+                        pathGeometry.figures.append(newFigure)
+                    }
             }
         }
 
         // Cleanup: remove empty paths
         // Having empty paths in the geometry group causes rendering it to silently crash
         for i in (0..<geometry.size).reversed() {
-            if let pathGeo = geometry.getAt(i) as? PathGeometry,
-               pathGeo.figures.size == 0
-            {
-                geometry.removeAt(i)
+            if let pathGeo = geometry.getAt(i) as? PathGeometry {
+                if pathGeo.figures.size > 0 {
+                    for j in (0..<pathGeo.figures.size).reversed() {
+                        if pathGeo.figures.getAt(j)!.segments.size == 0 {
+                            pathGeo.figures.removeAt(j)
+                        }
+                    }
+                }
+
+                if pathGeo.figures.size == 0 {
+                    geometry.removeAt(i)
+                }
             }
         }
     }

@@ -108,7 +108,7 @@ extension RoundedRectangle: Shape {
         }
 
         return Path()
-            .move(to: SIMD2(x: bounds.maxX - effectiveRadius, y: bounds.y))
+            .move(to: SIMD2(x: bounds.maxX - points.6.x * effectiveRadius, y: bounds.y))
             // MARK: Right edge
             .if(xRatio >= rMin) {
                 $0
