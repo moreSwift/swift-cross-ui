@@ -268,6 +268,9 @@ public struct Path: Sendable {
         /// ``transform(_:)`` actions inside of a `subpath` do not affect
         /// the outer path.
         case subpath([Action])
+        /// Closes the current curve. Similar to drawing a line to the starting point, but handles
+        /// corners differently.
+        case closeSubpath
     }
 
     /// A list of every action that has been performed on this path.
@@ -408,6 +411,17 @@ public struct Path: Sendable {
                 clockwise: clockwise
             )
         )
+        return self
+    }
+
+    /// Close the current curve.
+    ///
+    /// This draws a line to the curve's starting point, if necessary. It differs from
+    /// ``addLine(to:)`` in its handling of corners: for example, with a stroke cap of
+    /// ``StrokeCap/butt`` and stroke join of ``StrokeJoin/round``, `addLine(to:)` would create an
+    /// awkward square-like corner, while this method would create a rounded corner.
+    public consuming func closeSubpath() -> Path {
+        actions.append(.closeSubpath)
         return self
     }
 

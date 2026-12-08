@@ -1,5 +1,5 @@
 {
-  "originHash" : "20db5382b1fc7b8c33cd683ba154197e7d8318715b7a1c7dae92579db1a5fbee",
+  "originHash" : "fb186ca621a151e333b8a9f4f07c92c5cc67632714f16db3c0702c62a0e53af5",
   "pins" : [
     {
       "identity" : "aexml",
@@ -112,7 +112,7 @@
     {
       "identity" : "pathkit",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/kylef/PathKit.git",
+      "location" : "https://github.com/kylef/PathKit",
       "state" : {
         "revision" : "3bfd2737b700b9a36565a8c94f4ad2b050a5e574",
         "version" : "1.0.1"
@@ -219,7 +219,7 @@
     {
       "identity" : "swift-filestreamer",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sersoft-gmbh/swift-filestreamer",
+      "location" : "https://github.com/sersoft-gmbh/swift-filestreamer.git",
       "state" : {
         "revision" : "b01ff214cc629718a8729f33d2a8b88e47532dbd",
         "version" : "0.6.0"
@@ -250,6 +250,15 @@
       "state" : {
         "revision" : "aaaaff43d5ddfe05f18c373fd811cc45f9301c86",
         "version" : "0.4.0"
+      }
+    },
+    {
+      "identity" : "swift-issue-reporting",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pointfreeco/swift-issue-reporting",
+      "state" : {
+        "revision" : "71c7c9a761d1ca6ed4ccb6ced040fe1c1a39e8e7",
+        "version" : "2.1.0"
       }
     },
     {
@@ -471,7 +480,7 @@
     {
       "identity" : "zlib",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/the-swift-collective/zlib.git",
+      "location" : "https://github.com/the-swift-collective/zlib",
       "state" : {
         "revision" : "f1d153b90420f9fcc6ef916cd67ea96f0e68d137",
         "version" : "1.3.2"
