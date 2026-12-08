@@ -112,6 +112,8 @@ extension UIKitBackend {
                     let subpath = UIBezierPath()
                     applyActions(subpathActions, to: subpath)
                     path.append(subpath)
+                case .closeSubpath:
+                    path.close()
             }
         }
     }
