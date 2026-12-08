@@ -57,6 +57,19 @@ struct TestCurveShape: StyledShape {
     }
 }
 
+struct TestSubpathsShape: Shape {
+    func path(in bounds: Path.Rect) -> Path {
+        Path()
+            .move(to: SIMD2(x: bounds.x + 10.0, y: bounds.y + 10.0))
+            .addLine(to: SIMD2(x: bounds.maxX - 10.0, y: bounds.y + 10.0))
+            .applyTransform(.rotation(degrees: 40.0, center: .zero))
+            .addLine(to: SIMD2(x: bounds.maxX - 5.0, y: bounds.maxY - 5.0))
+            .addLine(to: SIMD2(x: bounds.maxX - 5.0, y: bounds.y + 5.0))
+            .addLine(to: SIMD2(x: bounds.center.x, y: bounds.y + 5.0))
+            .closeSubpath()
+    }
+}
+
 @main
 struct PathsApp: App {
     var body: some Scene {
@@ -137,6 +150,10 @@ struct PathsApp: App {
                 .padding()
 
                 TestCurveShape()
+                    .padding()
+
+                TestSubpathsShape()
+                    .stroke(.red, style: StrokeStyle(width: 2.0, join: .round))
                     .padding()
             }
         }

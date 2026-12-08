@@ -232,7 +232,7 @@ extension WinUIBackend: BackendFeatures.Paths {
                         figure.isClosed = true
 
                         lastPoint = figure.startPoint
-                        
+
                         let newFigure = PathFigure()
                         newFigure.startPoint = lastPoint
                         pathGeometry.figures.append(newFigure)
