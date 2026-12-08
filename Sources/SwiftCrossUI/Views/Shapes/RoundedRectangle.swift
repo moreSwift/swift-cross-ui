@@ -69,7 +69,8 @@ extension RoundedRectangle: Shape {
         // Optimization: corner radius is too large to use quintic curves
         if xRatio >= rMin && yRatio >= rMin {
             return Path()
-                .move(to: SIMD2(x: bounds.maxX - effectiveRadius, y: bounds.y))
+                .move(to: SIMD2(x: bounds.center.x + effectiveRadius, y: bounds.y))
+                .addLine(to: SIMD2(x: bounds.maxX - effectiveRadius, y: bounds.y))
                 .addArc(
                     center: SIMD2(x: bounds.maxX - effectiveRadius, y: bounds.y + effectiveRadius),
                     radius: effectiveRadius,
@@ -108,10 +109,11 @@ extension RoundedRectangle: Shape {
         }
 
         return Path()
-            .move(to: SIMD2(x: bounds.maxX - points.6.x * effectiveRadius, y: bounds.y))
-            // MARK: Right edge
+            // MARK: Top edge, right side
+            .move(to: SIMD2(x: bounds.center.x, y: bounds.y))
             .if(xRatio >= rMin) {
                 $0
+                    .addLine(to: SIMD2(x: bounds.maxX - effectiveRadius, y: bounds.y))
                     .addArc(
                         center: SIMD2(
                             x: bounds.maxX - effectiveRadius,
@@ -124,6 +126,12 @@ extension RoundedRectangle: Shape {
                     )
             } else: {
                 $0
+                    .addLine(
+                        to: SIMD2(
+                            x: bounds.maxX - points.6.x * effectiveRadius,
+                            y: bounds.y + points.6.y * effectiveRadius
+                        )
+                    )
                     .addCubicCurve(
                         control1: SIMD2(
                             x: bounds.maxX - points.5.x * effectiveRadius,
@@ -153,6 +161,7 @@ extension RoundedRectangle: Shape {
                         )
                     )
             }
+            // MARK: Right edge
             .if(yRatio >= rMin) {
                 $0
                     .addArc(
@@ -416,6 +425,7 @@ extension RoundedRectangle: Shape {
                         )
                     )
             }
+            // MARK: Top edge, left side
             .if(xRatio >= rMin) {
                 $0
                     .addArc(
