@@ -69,7 +69,7 @@ extension RoundedRectangle: Shape {
         // Optimization: corner radius is too large to use quintic curves
         if xRatio >= rMin && yRatio >= rMin {
             return Path()
-                .move(to: SIMD2(x: bounds.x + effectiveRadius, y: bounds.y))
+                .move(to: SIMD2(x: bounds.center.x, y: bounds.y))
                 .addLine(to: SIMD2(x: bounds.maxX - effectiveRadius, y: bounds.y))
                 .addArc(
                     center: SIMD2(x: bounds.maxX - effectiveRadius, y: bounds.y + effectiveRadius),
@@ -105,6 +105,7 @@ extension RoundedRectangle: Shape {
                     endAngle: .pi * 1.5,
                     clockwise: true
                 )
+                .closeSubpath()
         }
 
         return Path()
@@ -465,7 +466,7 @@ extension RoundedRectangle: Shape {
                         )
                     )
             }
-            .addLine(to: SIMD2(x: bounds.center.x, y: bounds.y))
+            .closeSubpath()
     }
 }
 

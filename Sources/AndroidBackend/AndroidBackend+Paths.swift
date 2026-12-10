@@ -203,6 +203,8 @@ extension AndroidBackend: BackendFeatures.Paths {
                     let subPath = AndroidGraphics.Path(environment: Self.env)
                     apply(actions: actions, environment: environment, to: subPath)
                     path.addPath(subPath)
+                case .closeSubpath:
+                    path.close()
             }
         }
     }
