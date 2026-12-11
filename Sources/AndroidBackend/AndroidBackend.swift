@@ -15,6 +15,13 @@ func log(_ message: String) {
     android_log(Int32(ANDROID_LOG_DEBUG.rawValue), "swift", message)
 }
 
+// libdispatch's interface for run loops (see header.h): the main queue's
+// eventfd on Linux and Android, and the function that drains the main queue.
+// CoreFoundation's run loop uses them the same way. Nil if libdispatch
+// doesn't have them.
+private let dispatchGetMainQueuePort = lookup_dispatch_get_main_queue_port_4CF()
+private let dispatchDrainMainQueue = lookup_dispatch_main_queue_callback_4CF()
+
 /// A valid AndroidBackend shim must call this to begin execution of the app.
 /// Once initial setup and rendering is done, this function returns control
 /// back to the JVM (by returning).
@@ -174,9 +181,62 @@ public final class AndroidBackend: BaseAppBackend {
         tickler.start()
         self.tickler = tickler
 
+        drainMainQueueWhenItHasWork()
+
         // We just fall through to return control to Java when we're done
         // setting up the initial view hierarchy.
         callback()
+    }
+
+    /// Makes the main thread's looper drain the main dispatch queue as soon as
+    /// work is enqueued on it, rather than at the tickler's next tick, which is
+    /// up to 50 ms later.
+    ///
+    /// Main actor jobs are enqueued on the main dispatch queue. On Android (as
+    /// on Linux), libdispatch signals that the main queue has work by writing
+    /// to an eventfd, which nothing waits on unless it's added to the looper.
+    /// The tickler still drives the run loop for timers, and drains the main
+    /// queue on its own if libdispatch's interface for run loops is missing.
+    ///
+    /// Must be called on the main thread.
+    private func drainMainQueueWhenItHasWork() {
+        guard let getMainQueuePort = dispatchGetMainQueuePort,
+            dispatchDrainMainQueue != nil
+        else {
+            logger.warning(
+                """
+                libdispatch has no interface for run loops; the main queue is \
+                only drained by the run loop tickler
+                """
+            )
+            return
+        }
+        guard let looper = ALooper_forThread() else {
+            logger.warning(
+                """
+                No looper on the main thread; the main queue is only drained \
+                by the run loop tickler
+                """
+            )
+            return
+        }
+        let result = ALooper_addFd(
+            looper,
+            getMainQueuePort(),
+            Int32(ALOOPER_POLL_CALLBACK),
+            Int32(ALOOPER_EVENT_INPUT),
+            { _, _, _ in
+                dispatchDrainMainQueue?(nil)
+                // Keep the file descriptor registered.
+                return 1
+            },
+            nil
+        )
+        if result != 1 {
+            logger.warning(
+                "Failed to add the main queue to the main looper (\(result))"
+            )
+        }
     }
 
     public func createWindow(withDefaultSize defaultSize: SIMD2<Int>?, id: String) -> Window {
