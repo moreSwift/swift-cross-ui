@@ -15,16 +15,12 @@ func log(_ message: String) {
     android_log(Int32(ANDROID_LOG_DEBUG.rawValue), "swift", message)
 }
 
-// libdispatch's interface for run loops: the main queue's eventfd on Linux
-// and Android, and the function that drains the main queue. CoreFoundation's
-// run loop uses them the same way.
-@_silgen_name("_dispatch_get_main_queue_port_4CF")
-private func _dispatch_get_main_queue_port_4CF() -> Int32
-
-@_silgen_name("_dispatch_main_queue_callback_4CF")
-private func _dispatch_main_queue_callback_4CF(
-    _ message: UnsafeMutableRawPointer?
-)
+// libdispatch's interface for run loops (see header.h): the main queue's
+// eventfd on Linux and Android, and the function that drains the main queue.
+// CoreFoundation's run loop uses them the same way. Nil if libdispatch
+// doesn't have them.
+private let dispatchGetMainQueuePort = lookup_dispatch_get_main_queue_port_4CF()
+private let dispatchDrainMainQueue = lookup_dispatch_main_queue_callback_4CF()
 
 /// A valid AndroidBackend shim must call this to begin execution of the app.
 /// Once initial setup and rendering is done, this function returns control
@@ -199,10 +195,22 @@ public final class AndroidBackend: BaseAppBackend {
     /// Main actor jobs are enqueued on the main dispatch queue. On Android (as
     /// on Linux), libdispatch signals that the main queue has work by writing
     /// to an eventfd, which nothing waits on unless it's added to the looper.
-    /// The tickler still drives the run loop for timers.
+    /// The tickler still drives the run loop for timers, and drains the main
+    /// queue on its own if libdispatch's interface for run loops is missing.
     ///
     /// Must be called on the main thread.
     private func drainMainQueueWhenItHasWork() {
+        guard let getMainQueuePort = dispatchGetMainQueuePort,
+            dispatchDrainMainQueue != nil
+        else {
+            logger.warning(
+                """
+                libdispatch has no interface for run loops; the main queue is \
+                only drained by the run loop tickler
+                """
+            )
+            return
+        }
         guard let looper = ALooper_forThread() else {
             logger.warning(
                 """
@@ -214,11 +222,11 @@ public final class AndroidBackend: BaseAppBackend {
         }
         let result = ALooper_addFd(
             looper,
-            _dispatch_get_main_queue_port_4CF(),
+            getMainQueuePort(),
             Int32(ALOOPER_POLL_CALLBACK),
             Int32(ALOOPER_EVENT_INPUT),
             { _, _, _ in
-                _dispatch_main_queue_callback_4CF(nil)
+                dispatchDrainMainQueue?(nil)
                 // Keep the file descriptor registered.
                 return 1
             },
