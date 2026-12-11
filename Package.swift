@@ -467,7 +467,11 @@ if androidBackendSupported {
             ],
             exclude: ["Kotlin"]
         ),
-        .target(name: "AndroidBackendShim"),
+        .target(
+            name: "AndroidBackendShim",
+            // ALooper_*, for draining the main dispatch queue when it has work.
+            linkerSettings: [.linkedLibrary("android")]
+        ),
     ]
 }
 
