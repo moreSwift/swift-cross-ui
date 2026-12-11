@@ -57,8 +57,10 @@ extension AndroidBackend {
             .setAdapter(CustomListAdapter(environment: Self.env).as(AndroidKit.ListAdapter.self))
 
         listView
-            .setOnItemSelectedListener(ListItemSelectedListener(environment: Self.env)
-                .as(AndroidKit.AdapterView.OnItemSelectedListener.self))
+            .setOnItemSelectedListener(
+                ListItemSelectedListener(environment: Self.env)
+                    .as(AndroidKit.AdapterView.OnItemSelectedListener.self)
+            )
 
         // Color was derived experimentally on an Android 16 emulator to match
         // the default pressed color.
