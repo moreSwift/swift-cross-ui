@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 
-VERSION=0.62
+VERSION=0.64
 
 cd ..
 
