@@ -38,7 +38,7 @@ extension AndroidBackend {
             return style
         }
         let style = makeTextStyle(from: environment)
-        textStyles[key] = style
+        textStyles.insert(style, for: key)
         return style
     }
 

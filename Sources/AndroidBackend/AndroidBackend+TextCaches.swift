@@ -1,5 +1,34 @@
 import AndroidKit
+import DequeModule
 @_spi(Backends) import SwiftCrossUI
+
+/// A dictionary that keeps at most `capacity` entries: adding one beyond that
+/// drops the one added first.
+struct FIFOCache<Key: Hashable, Value> {
+    private var values: [Key: Value] = [:]
+    /// The keys, oldest first.
+    private var order = Deque<Key>()
+    let capacity: Int
+
+    init(capacity: Int) {
+        self.capacity = capacity
+    }
+
+    subscript(key: Key) -> Value? {
+        values[key]
+    }
+
+    mutating func insert(_ value: Value, for key: Key) {
+        guard values.updateValue(value, forKey: key) == nil else {
+            // Already cached: replaced, keeping its place.
+            return
+        }
+        order.append(key)
+        if order.count > capacity {
+            values[order.removeFirst()] = nil
+        }
+    }
+}
 
 /// Values kept per widget, so that updates which change nothing can skip
 /// their JNI calls.
@@ -64,8 +93,20 @@ extension AndroidBackend {
         var scale: Double
     }
 
-    /// The most text sizes kept; they're dropped all at once beyond it.
+    /// The most text sizes kept, the oldest dropped first. Layout measures a
+    /// text at a few proposed sizes per update, so this should be at least a
+    /// few times the number of texts on screen.
     static let maxTextSizeCacheSize = 2000
+
+    /// The most text styles kept, the oldest dropped first: one per font,
+    /// alignment and color in use. Each holds a JNI global reference to a
+    /// typeface, of which a process can only have a limited number.
+    static let maxTextStyleCacheSize = 256
+
+    /// Texts longer than this, in UTF-8 bytes, are measured each time rather
+    /// than cached: they're rare, and caching them would let the cache's
+    /// memory grow with the texts' length.
+    static let maxCachedTextLength = 1000
 
     func textStyleKey(for environment: EnvironmentValues) -> TextStyleKey {
         TextStyleKey(

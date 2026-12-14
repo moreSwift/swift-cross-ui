@@ -123,11 +123,15 @@ public final class AndroidBackend: BaseAppBackend {
     // Layout updates and measures every text on every update, and each of
     // those takes JNI calls; these let updates that change nothing skip them
     // (AndroidBackend+TextCaches.swift).
-    var textStyles: [TextStyleKey: TextStyle] = [:]
+    var textStyles = FIFOCache<TextStyleKey, TextStyle>(
+        capacity: AndroidBackend.maxTextStyleCacheSize
+    )
     var resolvedTextStyles:
         [SwiftCrossUI.Font.TextStyle: SwiftCrossUI.Font.TextStyle.Resolved] = [:]
     var textViewStates = WidgetTable<TextViewState>()
-    var textSizes: [TextSizeKey: SIMD2<Int>] = [:]
+    var textSizes = FIFOCache<TextSizeKey, SIMD2<Int>>(
+        capacity: AndroidBackend.maxTextSizeCacheSize
+    )
 
     public init() {
         helpers = AndroidBackendHelpers(environment: Self.env)
@@ -520,6 +524,14 @@ public final class AndroidBackend: BaseAppBackend {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
+        guard text.utf8.count <= Self.maxCachedTextLength else {
+            return measureOnNewTextView(
+                text,
+                proposedWidth: proposedWidth,
+                proposedHeight: proposedHeight,
+                environment: environment
+            )
+        }
         let key = TextSizeKey(
             text: text,
             style: textStyleKey(for: environment),
@@ -536,10 +548,7 @@ public final class AndroidBackend: BaseAppBackend {
             proposedHeight: proposedHeight,
             environment: environment
         )
-        if textSizes.count >= Self.maxTextSizeCacheSize {
-            textSizes.removeAll()
-        }
-        textSizes[key] = size
+        textSizes.insert(size, for: key)
         return size
     }
 
