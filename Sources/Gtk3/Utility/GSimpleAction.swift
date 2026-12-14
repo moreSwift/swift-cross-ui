@@ -51,8 +51,7 @@ public class GSimpleAction: GAction, GObjectRepresentable {
 
     private func connectActionSignal(
         _ value: some AnyObject,
-        handler:
-        @convention(c) (
+        handler: @convention(c) (
             UnsafeMutableRawPointer,
             OpaquePointer,
             UnsafeMutableRawPointer

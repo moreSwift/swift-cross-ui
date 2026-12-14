@@ -505,8 +505,10 @@ public final class AndroidBackend: BaseAppBackend {
         // 0x3FFFFFFF = View.MeasureSpec.makeMeasureSpec(Int32.max, View.MeasureSpec.UNSPECIFIED)
         let widthSpec =
             if let proposedWidth {
-                Int32(bitPattern: 0x80000000 |
-                    UInt32(Double(proposedWidth) * environment.windowScaleFactor) & ~0x40000000)
+                Int32(
+                    bitPattern: 0x80000000 |
+                        UInt32(Double(proposedWidth) * environment.windowScaleFactor) & ~0x40000000
+                )
             } else {
                 0x3FFFFFFF as Int32
             }
