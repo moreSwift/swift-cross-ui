@@ -2,6 +2,7 @@ import WinUI
 import UWP
 import WindowsFoundation
 
+// WinUI's ColorPicker class is the control that goes inside the dialog, not the button that opens it.
 final class ColorButton: WinUI.Button {
     var buttonSizeChangedEventCleanup: EventCleanup?
     var supportsOpacity = true

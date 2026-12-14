@@ -44,5 +44,3 @@ extension WinUIBackend: BackendFeatures.SecureFields {
         (secureField as! PasswordBox).password
     }
 }
-
-extension PasswordBox: TextBoxProtocol {}

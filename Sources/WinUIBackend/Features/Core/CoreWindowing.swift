@@ -9,7 +9,7 @@ extension WinUIBackend: BackendFeatures.CoreWindowing {
 
     public var supportsMultipleWindows: Bool { true }
     public var canOverrideWindowColorScheme: Bool { true }
-    public var restoresWindowFrames: Bool { true }
+    public var restoresWindowFrames: Bool { false }
 
     public func createWindow(withDefaultSize size: SIMD2<Int>?, id: String) -> Window {
         let window = CustomWindow()

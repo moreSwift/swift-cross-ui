@@ -3,6 +3,7 @@ import WinUI
 
 extension WinUIBackend: BackendFeatures.Pickers {
     public var supportedPickerStyles: [BackendPickerStyle] { [.menu, .radioGroup] }
+
     public func createPicker(style: BackendPickerStyle) -> Widget {
         switch style {
             case .menu:
