@@ -434,6 +434,11 @@ if androidBackendSupported {
             url: "https://github.com/stackotter/swift-java",
             .upToNextMinor(from: "0.5.1")
         ),
+        // Already a dependency of AndroidKit, which requires the same version.
+        .package(
+            url: "https://github.com/swift-android-sdk/swift-android-native.git",
+            from: "2.0.0"
+        ),
     ]
 
     package.products.append(
@@ -464,14 +469,16 @@ if androidBackendSupported {
                     package: "swift-java",
                     condition: .when(platforms: [.android])
                 ),
+                // AndroidMainActor, for draining the main dispatch queue when it has work.
+                .product(
+                    name: "AndroidLooper",
+                    package: "swift-android-native",
+                    condition: .when(platforms: [.android])
+                ),
             ],
             exclude: ["Kotlin"]
         ),
-        .target(
-            name: "AndroidBackendShim",
-            // ALooper_*, for draining the main dispatch queue when it has work.
-            linkerSettings: [.linkedLibrary("android")]
-        ),
+        .target(name: "AndroidBackendShim"),
     ]
 }
 
