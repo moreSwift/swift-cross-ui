@@ -7,7 +7,7 @@
         @ContentAndMedia {
             Get started by installing needed dependencies.
             
-            This quick start guide uses [Swift Bundler](https://github.com/moreSwift/swift-bundler).
+            This quick start guide uses [Swift Bundler](https://swiftbundler.dev).
             Although not strictly required, it simplifies many aspects of cross-platform distribution
             and provides a platform-agnostic configuration format for specifying things such as app
             icons and custom URL schemes.
@@ -15,11 +15,9 @@
         
         @Steps {
             @Step {
-                Install Swift Bundler by following the [installation instructions]. `mint` is the
-                preferred installation method on macOS and Linux as of the last update to this quick
-                start guide.
+                Install Swift Bundler by following the [installation instructions].
                 
-                [installation instructions]: https://github.com/moreSwift/swift-bundler?tab=readme-ov-file#installation-
+                [installation instructions]: https://swiftbundler.dev/#install
                 
                 @Code(name: "InstallSwiftBundler.shell", file: quick-start-01-01.shell)
             }
@@ -80,7 +78,7 @@
             
             @Step {
                 If you're on macOS, you can provide the `--device` or `--simulator` options to run
-                the app on an iOS, tvOS, or visionOS device or simulator.
+                the app on an Android, iOS, tvOS, or visionOS device or simulator.
                 
                 @Code(name: "CreateProject.shell", file: quick-start-02-04.shell) {
                     @Image(source: quick-start-02-04-preview, alt: "An iPhone simulator window containing the text \"Hello, World!\".")
