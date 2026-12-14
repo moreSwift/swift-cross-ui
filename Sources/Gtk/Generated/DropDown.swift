@@ -55,10 +55,12 @@ open class DropDown: Widget {
     /// the strings.
     public convenience init(strings: [String]) {
         self.init(
-            gtk_drop_down_new_from_strings(strings
-                .map({ UnsafePointer($0.unsafeUTF8Copy().baseAddress) })
-                .unsafeCopy()
-                .baseAddress!)
+            gtk_drop_down_new_from_strings(
+                strings
+                    .map({ UnsafePointer($0.unsafeUTF8Copy().baseAddress) })
+                    .unsafeCopy()
+                    .baseAddress!
+            )
         )
     }
 
