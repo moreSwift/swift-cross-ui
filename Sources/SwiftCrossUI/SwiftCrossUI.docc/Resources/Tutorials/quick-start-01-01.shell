@@ -1,1 +1,4 @@
-[~/]$ mint install moreSwift/swift-bundler@main
+[~/]$ # On macOS/Linux:
+[~/]$ curl -fsSL https://sbun.dev/install.sh | sh
+[~/]$ # Or on Windows:
+[~/]$ powershell -c "irm sbun.dev/install.ps1|iex"
