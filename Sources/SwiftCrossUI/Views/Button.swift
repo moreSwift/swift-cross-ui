@@ -91,8 +91,8 @@ extension Button: TypeSafeView {
         backend: Backend
     ) -> ViewLayoutResult {
         let buttonPadding = backend.buttonPadding(in: environment)
-        let childEnvironment = backend.computeButtonLabelEnvironment(from: 
-            environment.with(\.isTextSelectionEnabled, false)
+        let childEnvironment = backend.computeButtonLabelEnvironment(
+            from: environment.with(\.isTextSelectionEnabledOverride, false)
         )
 
         var childProposal = proposedSize
