@@ -58,11 +58,6 @@ struct ControlsApp: App {
     var body: some Scene {
         WindowGroup("ControlsApp") {
             #hotReloadable {
-                HStack {
-                    Button(">") {
-                        print("pressed")
-                    }
-                }.textSelectionEnabled()
                 ScrollView {
                     VStack(spacing: 30) {
                         VStack {
