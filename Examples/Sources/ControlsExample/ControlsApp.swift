@@ -67,8 +67,10 @@ struct ControlsApp: App {
                         } label: {
                             Button("Inner") {
                                 print("clicked inner")
-                            }.allowsHitTesting(allowsHitTesting)
-                        }
+                            }
+                            .buttonStyle(.bordered)
+                            .allowsHitTesting(allowsHitTesting)
+                        }.buttonStyle(.bordered)
                         VStack {
                             Text("Button (persisted)")
                             Text("Default ButtonStyle: \(defaultButtonStyle)")
