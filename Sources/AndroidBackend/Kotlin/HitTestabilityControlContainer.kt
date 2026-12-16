@@ -7,11 +7,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 
-class HitTestabilityControlContainer(
-    activity: Activity,
-    child: View,
-    var isHitTestabilityEnabled: Boolean,
-) : FrameLayout(activity) {
+class HitTestabilityControlContainer(activity: Activity, child: View) : FrameLayout(activity) {
+    var isHitTestabilityEnabled: Boolean = true
+
     init {
         child.layoutParams =
             FrameLayout.LayoutParams(

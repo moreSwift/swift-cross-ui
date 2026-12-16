@@ -22,7 +22,6 @@ class HitTestabilityControlContainer: AndroidKit.FrameLayout {
     @_nonoverride convenience init(
         _ activity: Activity?,
         child: AndroidKit.View?,
-        isHitTestabilityEnabled: Bool = false,
         environment: JNIEnvironment? = nil
     )
 
