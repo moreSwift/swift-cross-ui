@@ -2,8 +2,10 @@
 import UIKit
 
 extension UIKitBackend: BackendFeatures.HitTestabilityControlling {
-    public func createHitTestabilityControlContainer() -> Widget {
-        HitTestabilityControlContainer()
+    public func createHitTestabilityControlContainer(with child: Widget) -> Widget {
+        let container = HitTestabilityControlContainer()
+        insert(child, into: container, at: 0)
+        return container
     }
 
     public func updateHitTestabilityControlContainer(_ container: Widget, allowsHitTesting: Bool) {
