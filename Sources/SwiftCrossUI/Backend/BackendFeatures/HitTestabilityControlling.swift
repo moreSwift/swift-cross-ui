@@ -3,13 +3,13 @@ extension BackendFeatures {
     public protocol HitTestabilityControlling: BackendFeatures.Core {
         func createHitTestabilityControlContainer(with child: Widget) -> Widget
         func updateHitTestabilityControlContainer(
-        _ container: Widget,
-        allowsHitTesting: Bool
+            _ container: Widget,
+            allowsHitTesting: Bool
         )
     }
 }
 
-// Default implementations, wrapping in a normal container 
+// Default implementations, wrapping in a normal container
 // and warning that it won't work, but doesn't crash.
 extension BackendFeatures.HitTestabilityControlling {
     public func createHitTestabilityControlContainer(with child: Widget) -> Widget {
@@ -22,6 +22,7 @@ extension BackendFeatures.HitTestabilityControlling {
         _ container: Widget,
         allowsHitTesting: Bool
     ) {
-        logger.warnOnce("\(Self.self): updateHitTestabilityControlContainer(_:, _:) not implemented")
+        logger
+            .warnOnce("\(Self.self): updateHitTestabilityControlContainer(_:, _:) not implemented")
     }
 }

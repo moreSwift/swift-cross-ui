@@ -35,7 +35,8 @@ extension AllowsHitTestingModifier: TypeSafeView {
         _ children: Children,
         backend: Backend
     ) -> Backend.Widget {
-        let container = backend.createHitTestabilityControlContainer(with: children.child0.widget.into())
+        let container = backend
+            .createHitTestabilityControlContainer(with: children.child0.widget.into())
         return container as! Backend.Widget
     }
 

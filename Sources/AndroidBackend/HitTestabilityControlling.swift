@@ -19,7 +19,7 @@ extension AndroidBackend: BackendFeatures.HitTestabilityControlling {
 )
 class HitTestabilityControlContainer: AndroidKit.FrameLayout {
     @JavaMethod
-        @_nonoverride convenience init(
+    @_nonoverride convenience init(
         _ activity: Activity?,
         child: AndroidKit.View?,
         isHitTestabilityEnabled: Bool = false,
@@ -27,5 +27,5 @@ class HitTestabilityControlContainer: AndroidKit.FrameLayout {
     )
 
     @JavaMethod
-        func setHitTestabilityEnabled(_ newValue: Bool)
+    func setHitTestabilityEnabled(_ newValue: Bool)
 }
