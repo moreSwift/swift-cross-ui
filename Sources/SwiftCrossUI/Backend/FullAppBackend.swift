@@ -52,6 +52,7 @@ public typealias FullAppBackend =
         & BackendFeatures.ColorPickers
         & BackendFeatures.Icons
         & BackendFeatures.ViewOpacity
+        & BackendFeatures.HitTestabilityControlling
 
 /// A typealias for ``FullAppBackend``.
 ///

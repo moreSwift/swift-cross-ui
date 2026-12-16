@@ -23,6 +23,6 @@ extension BackendFeatures.HitTestabilityControlling {
         allowsHitTesting: Bool
     ) {
         logger
-            .warnOnce("\(Self.self): updateHitTestabilityControlContainer(_:, _:) not implemented")
+            .warnOnce("\(Self.self): \(#function) not implemented")
     }
 }
