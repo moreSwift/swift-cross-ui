@@ -100,8 +100,9 @@ extension AndroidBackend {
 
     /// The sizes of the text styles, resolved once each:
     /// `EnvironmentValues.resolvedFont` asks for them for every text on every
-    /// update, and each answer takes JNI calls. They change with the system's
-    /// font size, which recreates the activity.
+    /// update, and each answer takes JNI calls. They're in sp, so they don't
+    /// change with the system's font size (the text views apply it); see
+    /// `setRootEnvironmentChangeHandler` for when they'd need clearing.
     public func resolveTextStyle(
         _ textStyle: SwiftCrossUI.Font.TextStyle
     ) -> SwiftCrossUI.Font.TextStyle.Resolved {

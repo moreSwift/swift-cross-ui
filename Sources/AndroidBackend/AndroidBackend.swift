@@ -367,8 +367,26 @@ public final class AndroidBackend: BaseAppBackend {
     public func setRootEnvironmentChangeHandler(
         to action: @escaping @Sendable @MainActor () -> Void
     ) {
-        // TODO(stackotter): Listen for system theme changes
-        // and call helpers.clearTextSizeCache()
+        // TODO(stackotter): Listen for system theme changes.
+        //
+        // The text caches (AndroidBackend+TextCaches.swift) don't need
+        // clearing today: they belong to this backend, which lives as long as
+        // the activity. The configuration changes that affect text (font
+        // scale, display size, dark mode, locale, bold text) recreate the
+        // activity, which runs the app's entry point again and makes a new
+        // backend with empty caches.
+        //
+        // That stops being true if the app keeps its activity through such a
+        // change (`android:configChanges` in its manifest) and this handler
+        // updates the environment instead. Then, before the update, clear:
+        // - `textStyles`: their line heights are pixels, from the font scale
+        //   and density, and their typefaces have the old weights;
+        // - `textSizes`: the sizes are pixels, measured with the old font
+        //   scale, density, typeface weights and locale;
+        // - `textViewStates`: otherwise text views whose content and style key
+        //   are unchanged keep the old style applied;
+        // - `resolvedTextStyles`: these are in sp, and so don't change with
+        //   the font scale, but they'd change with the theme's text sizes.
     }
 
     public func computeWindowEnvironment(
