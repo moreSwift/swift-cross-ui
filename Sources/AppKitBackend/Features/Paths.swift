@@ -196,6 +196,8 @@ extension AppKitBackend: BackendFeatures.Paths {
                         applyCoordinateSystemCorrection: false
                     )
                     path.append(subpath)
+                case .closeSubpath:
+                    path.close()
             }
         }
 

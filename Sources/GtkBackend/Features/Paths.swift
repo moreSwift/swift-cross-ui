@@ -201,6 +201,8 @@ extension GtkBackend: BackendFeatures.Paths {
                     cairo_transform(cairo, &matrix)
                 case .subpath(let subpathActions):
                     renderPathActions(subpathActions, to: cairo)
+                case .closeSubpath:
+                    cairo_close_path(cairo)
             }
         }
     }
