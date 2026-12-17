@@ -30,13 +30,12 @@ extension AllowsHitTestingModifier: TypeSafeView {
         )
     }
 
-    @CastBackend<BackendFeatures.HitTestabilityControlling>(backendGenericName: "NewBackend")
+    @CastBackend<BackendFeatures.HitTesting>(backendGenericName: "NewBackend")
     func asWidget<Backend: BaseAppBackend>(
         _ children: Children,
         backend: Backend
     ) -> Backend.Widget {
-        let container = backend
-            .createHitTestabilityControlContainer(with: children.child0.widget.into())
+        let container = backend.createHitTestingContainer(with: children.child0.widget.into())
         return container as! Backend.Widget
     }
 
@@ -54,7 +53,7 @@ extension AllowsHitTestingModifier: TypeSafeView {
         )
     }
 
-    @CastBackend<BackendFeatures.HitTestabilityControlling>(backendGenericName: "NewBackend")
+    @CastBackend<BackendFeatures.HitTesting>(backendGenericName: "NewBackend")
     func commit<Backend: BaseAppBackend>(
         _ widget: Backend.Widget,
         children: Children,
@@ -65,7 +64,7 @@ extension AllowsHitTestingModifier: TypeSafeView {
         let size = children.child0.commit().size.vector
         backend.setSize(of: widget, to: size)
 
-        backend.updateHitTestabilityControlContainer(
+        backend.updateHitTestingContainer(
             widget,
             allowsHitTesting: isHitTestingAllowed
         )

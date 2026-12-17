@@ -1,6 +1,6 @@
 import AppKit
 
-final class HitTestabilityControlContainer: NSView {
+final class HitTestingContainer: NSView {
     var allowsHitTesting: Bool = true
 
     override func hitTest(_ point: NSPoint) -> NSView? {
