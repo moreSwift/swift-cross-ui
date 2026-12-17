@@ -4,6 +4,7 @@ import Foundation
 import AndroidKit
 import AndroidGraphics
 import AndroidBackendShim
+import AndroidLooper
 import Mutex
 import DequeModule
 
@@ -173,6 +174,21 @@ public final class AndroidBackend: BaseAppBackend {
         let tickler = MainRunLoopTickler(environment: Self.env)
         tickler.start()
         self.tickler = tickler
+
+        // Main actor jobs are enqueued on the main dispatch queue, which the
+        // tickler only drains on its next tick, up to 50 ms later. This makes
+        // the main thread's looper drain it as soon as libdispatch signals that
+        // it has work. The tickler still drives the run loop for timers.
+        if !AndroidMainActor.setupMainLooper() {
+            // Also when the app has already set it up itself, which is fine.
+            logger.info(
+                """
+                AndroidMainActor.setupMainLooper() returned false: the app may \
+                have set it up already; otherwise, the main queue is only \
+                drained by the run loop tickler
+                """
+            )
+        }
 
         // We just fall through to return control to Java when we're done
         // setting up the initial view hierarchy.
