@@ -6,7 +6,7 @@ extension View {
         EnvironmentModifier(
             self,
             modification: { environment in
-                environment.with(\.isTextSelectionEnabled, isEnabled)
+                environment.with(\.requestTextSelectionEnabled, isEnabled)
             }
         )
     }

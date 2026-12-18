@@ -316,10 +316,20 @@ extension EnvironmentValues {
     /// The style of toggle to use.
     @Entry public var toggleStyle: ToggleStyle = .button
 
-    /// Whether the text should be selectable.
+    /// Whether to request selectable text.
     ///
     /// Set by ``View/textSelectionEnabled(_:)``.
-    @Entry public var isTextSelectionEnabled: Bool = false
+    @Entry @_spi(Backends) public var requestTextSelectionEnabled: Bool = false
+
+    /// The definitive decision about granting the text selectability request or not.
+    ///
+    /// Set by ``Button`` to disable text selection for its entire label.
+    @Entry var isTextSelectionEnabledOverride: Bool?
+
+    /// Whether text selection is enabled.
+    public var isTextSelectionEnabled: Bool {
+        isTextSelectionEnabledOverride ?? requestTextSelectionEnabled
+    }
 
     /// The resizing behaviour of windows.
     ///
