@@ -1,6 +1,6 @@
 import Foundation
-import Mutex
 import Logging
+import MutexCompat
 
 private struct SourceLocation: Hashable {
     let file: String

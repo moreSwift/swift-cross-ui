@@ -1,7 +1,7 @@
 import CGtk
 import Foundation
 import GtkCHelpers
-import Mutex
+import MutexCompat
 
 public enum FreedesktopError: Error {
     public enum BusError: Error {

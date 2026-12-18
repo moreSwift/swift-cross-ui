@@ -1,6 +1,6 @@
 import WinUI
 import WinAppSDK
-import Mutex
+import MutexCompat
 import Foundation
 
 // swiftlint:disable force_try
