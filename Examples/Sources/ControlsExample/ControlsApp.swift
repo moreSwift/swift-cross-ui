@@ -50,6 +50,7 @@ struct ControlsApp: App {
     @State var isColorPickerResizable: Bool = false
     @State var colorPickerSize: Double = 20
     @State var opacity: Double = 1
+    @State var allowsHitTesting = true
 
     @Environment(\.supportedDatePickerStyles) var supportedDatePickerStyles
     @Environment(\.isPickerStyleSupported) var isPickerStyleSupported
@@ -60,6 +61,16 @@ struct ControlsApp: App {
             #hotReloadable {
                 ScrollView {
                     VStack(spacing: 30) {
+                        Toggle("Allows hit testing", isOn: $allowsHitTesting)
+                        Button {
+                            print("clicked outer")
+                        } label: {
+                            Button("Inner") {
+                                print("clicked inner")
+                            }
+                            .buttonStyle(.bordered)
+                            .allowsHitTesting(allowsHitTesting)
+                        }.buttonStyle(.bordered)
                         VStack {
                             Text("Button (persisted)")
                             Text("Default ButtonStyle: \(defaultButtonStyle)")
@@ -79,6 +90,7 @@ struct ControlsApp: App {
                             .buttonStyle(buttonStyle)
                             Text("Count: \(count)")
                         }
+                        .allowsHitTesting(allowsHitTesting)
 
                         if #available(tvOS 17, *) {
                             VStack {

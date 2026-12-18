@@ -227,6 +227,9 @@ open class Widget: GObject {
     /// Whether the widget or any of its descendents can accept the input focus.
     @GObjectProperty(named: "can-focus") public var canFocus: Bool
 
+    /// Whether the widget can receive pointer events.
+    @GObjectProperty(named: "can-target") public var canTarget: Bool
+
     /// Sets the name of the Gtk view for useful debugging in inspector (Ctrl+Shift+D)
     public func tag(as tag: String) {
         name = tag

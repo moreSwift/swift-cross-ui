@@ -27,6 +27,8 @@
 /// - ``BackendFeatures/FocusDisabling``
 /// - ``BackendFeatures/ColorPickers``
 /// - ``BackendFeatures/Icons``
+/// - ``BackendFeatures/ViewOpacity``
+/// - ``BackendFeatures/HitTesting``
 public typealias FullAppBackend =
     BaseAppBackend
         & BackendFeatures.MenuButtons
@@ -52,6 +54,7 @@ public typealias FullAppBackend =
         & BackendFeatures.ColorPickers
         & BackendFeatures.Icons
         & BackendFeatures.ViewOpacity
+        & BackendFeatures.HitTesting
 
 /// A typealias for ``FullAppBackend``.
 ///
