@@ -1,7 +1,7 @@
 extension BackendFeatures {
     /// Backend methods for handling hit testing.
     ///
-    /// Hit testing describes the process a framework goes trough to find
+    /// Hit testing describes the process a framework goes through to find
     /// the target widget of a pointer or touch interaction.
     ///
     /// Used by:
