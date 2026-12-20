@@ -435,9 +435,10 @@ if androidBackendSupported {
             .upToNextMinor(from: "0.5.1")
         ),
         // Already a dependency of AndroidKit, which requires the same version.
+        // 2.1.1 adds an AndroidMedia target that clashes with AndroidKit's own AndroidMedia.
         .package(
             url: "https://github.com/swift-android-sdk/swift-android-native.git",
-            from: "2.0.0"
+            "2.0.0"..<"2.1.1"
         ),
     ]
 
