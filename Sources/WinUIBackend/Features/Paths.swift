@@ -69,7 +69,11 @@ extension WinUIBackend: BackendFeatures.Paths {
                         figures.append(Figure(kind: .curve(start: lastPoint, [])))
                     }
                     figures[figures.count - 1].flattenInTransforms()
-                    figures[figures.count - 1].addAction(.cubicCurve(control1: control1, control2: control2, end: end))
+                    figures[figures.count - 1].addAction(.cubicCurve(
+                        control1: control1,
+                        control2: control2,
+                        end: end
+                    ))
                     lastPoint = end
                     isLastFigureFinished = false
                 case .rectangle(let rect):
@@ -78,10 +82,13 @@ extension WinUIBackend: BackendFeatures.Paths {
                     isLastFigureFinished = true
                 case .circle(let center, let radius):
                     figures.append(Figure(kind: .circle(center: center, radius: radius)))
+                    // TODO(bbrk24): Update lastPoint?
                     isLastFigureFinished = true
-                    // TODO(bbrk24): What should lastPoint become?
                 case .arc(let center, let radius, let startAngle, let endAngle, let clockwise):
-                    let startPoint = center + SIMD2(x: radius * cos(startAngle), y: radius * sin(startAngle))
+                    let startPoint = center + SIMD2(
+                        x: radius * cos(startAngle),
+                        y: radius * sin(startAngle)
+                    )
                     if isLastFigureFinished {
                         figures.append(Figure(kind: .curve(start: startPoint, [])))
                     } else {
@@ -90,7 +97,13 @@ extension WinUIBackend: BackendFeatures.Paths {
                             figures[figures.count - 1].addAction(.lineTo(startPoint))
                         }
                     }
-                    figures[figures.count - 1].addAction(.fromCircularArc(center: center, radius: radius, startAngle: startAngle, endAngle: endAngle, clockwise: clockwise))
+                    figures[figures.count - 1].addAction(.fromCircularArc(
+                        center: center,
+                        radius: radius,
+                        startAngle: startAngle,
+                        endAngle: endAngle,
+                        clockwise: clockwise
+                    ))
                     lastPoint = center + SIMD2(x: radius * cos(endAngle), y: radius * sin(endAngle))
                     isLastFigureFinished = false
                 case .transform(let transform):
@@ -99,19 +112,23 @@ extension WinUIBackend: BackendFeatures.Paths {
                     }
                     lastPoint = transform.apply(to: lastPoint)
                 case .subpath(let subpath):
-                    figures.append(contentsOf: generateFigures(for: subpath))
                     // TODO(bbrk24): Update lastPoint?
+                    figures.append(contentsOf: generateFigures(for: subpath))
                 case .closeSubpath:
                     guard !isLastFigureFinished else {
                         debugLogOnce("closeSubpath called on an empty subpath, ignoring")
                         continue
                     }
                     guard let lastFigure = figures.last,
-                        case .curve(let start, let figureActions) = lastFigure.kind else {
+                          case .curve(let start, let figureActions) = lastFigure.kind else
+                    {
                         // Should never happen. If it does there's nothing to do anyways
                         continue
                     }
-                    figures[figures.count - 1].kind = .curve(start: start, figureActions + CollectionOfOne(.closeSubpath))
+                    figures[figures.count - 1].kind = .curve(
+                        start: start,
+                        figureActions + CollectionOfOne(.closeSubpath)
+                    )
                     lastPoint = start
                     isLastFigureFinished = true
             }
@@ -120,7 +137,10 @@ extension WinUIBackend: BackendFeatures.Paths {
         return figures
     }
 
-    func applyActions(_ actions: [SwiftCrossUI.Path.Action], to collection: WinUI.GeometryCollection)
+    func applyActions(
+        _ actions: [SwiftCrossUI.Path.Action],
+        to collection: WinUI.GeometryCollection
+    )
     {
         let figures = generateFigures(for: actions)
 
@@ -166,8 +186,24 @@ extension WinUIBackend: BackendFeatures.Paths {
                                 pathFigure.segments.append(segment)
                             case .closeSubpath:
                                 pathFigure.isClosed = true
-                            case .arc(let center, let relativeStart, let relativeEnd, let isClockwise, let a, let b, let c):
-                                let segment = Figure.arcToSegment(center: center, relativeStart: relativeStart, relativeEnd: relativeEnd, isClockwise: isClockwise, a: a, b: b, c: c)
+                            case .arc(
+                                let center,
+                                let relativeStart,
+                                let relativeEnd,
+                                let isClockwise,
+                                let a,
+                                let b,
+                                let c
+                            ):
+                                let segment = Figure.arcToSegment(
+                                    center: center,
+                                    relativeStart: relativeStart,
+                                    relativeEnd: relativeEnd,
+                                    isClockwise: isClockwise,
+                                    a: a,
+                                    b: b,
+                                    c: c
+                                )
                                 pathFigure.segments.append(segment)
                         }
                     }

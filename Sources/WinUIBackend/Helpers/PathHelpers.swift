@@ -7,21 +7,31 @@ import func Foundation.cos
 import func Foundation.atan2
 
 extension Collection
-where Index == Int {
-    func binaryTreeReduce(ifEmpty: Element, combine: (Element, Element) throws -> Element) rethrows -> Element {
+    where Index == Int
+{
+    func binaryTreeReduce(
+        ifEmpty: Element,
+        combine: (Element, Element) throws -> Element
+    ) rethrows -> Element {
         switch count {
-        case 0:
-            return ifEmpty
-        case 1:
-            return self[startIndex]
-        case 2:
-            return try combine(self[startIndex], self[endIndex - 1])
-        default:
-            let middleIndex = (startIndex + endIndex) / 2
-            return try combine(
-                try self[startIndex..<middleIndex].binaryTreeReduce(ifEmpty: ifEmpty, combine: combine),
-                try self[middleIndex..<endIndex].binaryTreeReduce(ifEmpty: ifEmpty, combine: combine)
-            )
+            case 0:
+                return ifEmpty
+            case 1:
+                return self[startIndex]
+            case 2:
+                return try combine(self[startIndex], self[endIndex - 1])
+            default:
+                let middleIndex = (startIndex + endIndex) / 2
+                return try combine(
+                    try self[startIndex..<middleIndex].binaryTreeReduce(
+                        ifEmpty: ifEmpty,
+                        combine: combine
+                    ),
+                    try self[middleIndex..<endIndex].binaryTreeReduce(
+                        ifEmpty: ifEmpty,
+                        combine: combine
+                    )
+                )
         }
     }
 }
@@ -45,7 +55,10 @@ func getEigenvalues(of matrix: SIMD4<Double>) -> (Double, Double)? {
 
 /// Attempt to find a pair of orthogonal eigenvectors of the matrix, given its eigenvalues.
 /// Returns an array of 0 to 2 eigenvectors.
-func findOrthogonalEigenvectors(matrix: SIMD4<Double>, eigenvalues: (Double, Double)) -> [SIMD2<Double>] {
+func findOrthogonalEigenvectors(
+    matrix: SIMD4<Double>,
+    eigenvalues: (Double, Double)
+) -> [SIMD2<Double>] {
     // https://math.stackexchange.com/a/1548616
     let candidate0a = SIMD2(matrix.y, matrix.x - eigenvalues.0)
     let candidate0b = SIMD2(eigenvalues.0 - matrix.w, matrix.z)
@@ -103,8 +116,8 @@ func threeByThreeDeterminant(of matrix: [Double]) -> Double {
     assert(matrix.count == 9)
     return
         matrix[0] * (matrix[4] * matrix[8] - matrix[5] * matrix[7])
-        - matrix[1] * (matrix[3] * matrix[8] - matrix[5] * matrix[6])
-        + matrix[2] * (matrix[3] * matrix[7] - matrix[4] * matrix[6])
+            - matrix[1] * (matrix[3] * matrix[8] - matrix[5] * matrix[6])
+            + matrix[2] * (matrix[3] * matrix[7] - matrix[4] * matrix[6])
 }
 
 struct Figure {
@@ -244,6 +257,7 @@ struct Figure {
 
                     // Use Cramer's rule to determine the new values of A, B, and C.
                     // I derived the coefficients myself on paper.
+                    // swiftformat:disable consecutiveSpaces wrap wrapArguments
                     let detOfCoeffs = threeByThreeDeterminant(of: [
                         m.x * m.x,       m.x * m.z,             m.z * m.z,
                         2.0 * m.x * m.y, m.x * m.w + m.z * m.y, 2.0 * m.z * m.w,
@@ -264,6 +278,7 @@ struct Figure {
                         2.0 * m.x * m.y, m.x * m.w + m.z * m.y, b,
                         m.y * m.y,       m.y * m.w,             c
                     ]) / detOfCoeffs
+                    // swiftformat:enable consecutiveSpaces wrap wrapArguments
 
                     // sanity check
                     assert(newA >= 0.0)
@@ -317,7 +332,10 @@ struct Figure {
 
         // Determine the semi-major and semi-minor axes. If b is 0, this is easy:
         if b == 0 {
-            segment.size = Size(width: Float(1.0 / a.squareRoot()), height: Float(1.0 / c.squareRoot()))
+            segment.size = Size(
+                width: Float(1.0 / a.squareRoot()),
+                height: Float(1.0 / c.squareRoot())
+            )
             segment.rotationAngle = 0.0
         } else {
             // Use the technique from https://www.youtube.com/watch?v=V5sxHXHZvjE
@@ -329,26 +347,31 @@ struct Figure {
             // eigenvectors. However, it is possible the ellipse in question is degenerate, i.e.
             // a line segment, in which case all eigenvectors are linearly dependent and the
             // semi-minor axis is 0.
-            let eigenvectors = findOrthogonalEigenvectors(matrix: ellipseMatrix, eigenvalues: eigenvalues)
+            let eigenvectors = findOrthogonalEigenvectors(
+                matrix: ellipseMatrix,
+                eigenvalues: eigenvalues
+            )
             switch eigenvectors.count {
-            case 0:
-                segment.size = Size(width: 0.0, height: 0.0)
-                segment.rotationAngle = 0.0
-            case 1:
-                // In this case, the two eigenvalues must be identical, so it doesn't matter which we use
-                segment.size = Size(width: Float(1.0 / eigenvalues.0.squareRoot()), height: 0.0)
-                segment.rotationAngle = atan2(eigenvectors[0].y, eigenvectors[0].x) * (180.0 / .pi)
-            case 2:
-                segment.size = Size(
-                    width: Float(1.0 / eigenvalues.0.squareRoot()),
-                    height: Float(1.0 / eigenvalues.1.squareRoot())
-                )
-                segment.rotationAngle = atan2(eigenvectors[0].y, eigenvectors[0].x) * (180.0 / .pi)
-            default:
-                preconditionFailure(
-                    "More than 2 orthogonal vectors found in 2D space. This is a bug.\nVectors: "
-                    + eigenvectors.map { "<\($0.x), \($0.y)>" }.joined(separator: "; ")
-                )
+                case 0:
+                    segment.size = Size(width: 0.0, height: 0.0)
+                    segment.rotationAngle = 0.0
+                case 1:
+                    // In this case, the two eigenvalues must be identical, so it doesn't matter which we use
+                    segment.size = Size(width: Float(1.0 / eigenvalues.0.squareRoot()), height: 0.0)
+                    segment
+                        .rotationAngle = atan2(eigenvectors[0].y, eigenvectors[0].x) * (180.0 / .pi)
+                case 2:
+                    segment.size = Size(
+                        width: Float(1.0 / eigenvalues.0.squareRoot()),
+                        height: Float(1.0 / eigenvalues.1.squareRoot())
+                    )
+                    segment
+                        .rotationAngle = atan2(eigenvectors[0].y, eigenvectors[0].x) * (180.0 / .pi)
+                default:
+                    preconditionFailure(
+                        "More than 2 orthogonal vectors found in 2D space. This is a bug.\nVectors: "
+                            + eigenvectors.map { "<\($0.x), \($0.y)>" }.joined(separator: "; ")
+                    )
             }
         }
 
