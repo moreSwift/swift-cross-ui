@@ -158,10 +158,18 @@ struct Figure {
     }
 
     var kind: Kind
-    var allTransforms: [AffineTransform]
+    var allTransforms: [AffineTransform] = []
 
     var finalTransform: AffineTransform {
         allTransforms.binaryTreeReduce(ifEmpty: .identity) { $0.followedBy($1) }
+    }
+
+    mutating func addAction(_ action: Kind.Action) {
+        guard case .curve(let start, var actions) = kind else {
+            fatalError("Attempting to add action to non-curve figure")
+        }
+        actions.append(action)
+        kind = .curve(start: start, actions)
     }
 
     /// If ``kind`` is ``Kind/curve(start:_:)``, apply the transforms from ``allTransforms`` to each
@@ -282,13 +290,10 @@ struct Figure {
         a: Double,
         b: Double,
         c: Double
-    ) -> (startPoint: Point, segment: ArcSegment) {
+    ) -> ArcSegment {
         let segment = ArcSegment()
 
-        let start = center + relativeStart
         let end = center + relativeEnd
-
-        let startPoint = Point(x: Float(start.x), y: Float(start.y))
         segment.point = Point(x: Float(end.x), y: Float(end.y))
 
         segment.sweepDirection = isClockwise ? .clockwise : .counterclockwise
@@ -347,6 +352,6 @@ struct Figure {
             }
         }
 
-        return (startPoint, segment)
+        return segment
     }
 }
