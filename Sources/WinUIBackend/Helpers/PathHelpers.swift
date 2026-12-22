@@ -58,8 +58,10 @@ func findOrthogonalEigenvectors(matrix: SIMD4<Double>, eigenvalues: (Double, Dou
         }
         let pointwiseProduct = u * v
         let dotProduct = pointwiseProduct.x + pointwiseProduct.y
-        // FIXME: Allow "close enough"
-        return dotProduct == 0.0
+        let epsilon = Double(Float.ulpOfOne)
+        // If pointwiseProduct is <0, 0>, the epsilon term is 0 so the RHS of the `||` is never
+        // true. So check for exactly zero separately.
+        return dotProduct == 0.0 || dotProduct < epsilon * pointwiseProduct.x
     }
 
     // Try to choose one candidate for each eigenvalue if possible.
@@ -125,8 +127,6 @@ struct Figure {
             /// relativeEnd: End point of the arc, relative to `center`
             /// isClockwise: `true` if clockwise, `false` if counter-clockwise
             /// a, b, c: Coefficients on the equation ax^2 + bxy + cy^2 = 1, assuming a center of (0,0)
-            /// 
-            /// This representation is redundant for ease of calculation.
             case arc(
                 center: SIMD2<Double>,
                 relativeStart: SIMD2<Double>,
@@ -335,8 +335,8 @@ struct Figure {
                 segment.size = Size(width: 0.0, height: 0.0)
                 segment.rotationAngle = 0.0
             case 1:
-                // TODO: Check whether the eigenvector belongs to the first or second eigenvalue
-                segment.size = Size(width: Float(1.0 / eigenvalues.1.squareRoot()), height: 0.0)
+                // In this case, the two eigenvalues must be identical, so it doesn't matter which we use
+                segment.size = Size(width: Float(1.0 / eigenvalues.0.squareRoot()), height: 0.0)
                 segment.rotationAngle = atan2(eigenvectors[0].y, eigenvectors[0].x) * (180.0 / .pi)
             case 2:
                 segment.size = Size(
