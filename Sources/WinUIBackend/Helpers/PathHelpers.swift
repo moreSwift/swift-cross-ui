@@ -72,7 +72,7 @@ func findOrthogonalEigenvectors(
         let epsilon = Double(Float.ulpOfOne)
         // If pointwiseProduct is <0, 0>, the epsilon term is 0 so the RHS of the `||` is never
         // true. So check for exactly zero separately.
-        return dotProduct == 0.0 || dotProduct < epsilon * pointwiseProduct.x
+        return dotProduct == 0.0 || dotProduct.magnitude < epsilon * pointwiseProduct.x.magnitude
     }
 
     // Try to choose one candidate for each eigenvalue if possible.
