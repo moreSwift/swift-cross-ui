@@ -204,6 +204,7 @@ struct Figure {
 
         if transform.linearTransform == .zero {
             actions = [.lineTo(transform.translation)]
+            return
         }
 
         for i in actions.indices {
