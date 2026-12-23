@@ -36,8 +36,6 @@ extension Collection
     }
 }
 
-// SVD: https://www.youtube.com/watch?v=FHx-K2HXarU
-
 func getEigenvalues(of matrix: SIMD4<Double>) -> (Double, Double)? {
     // https://www.youtube.com/watch?v=e50Bj7jn9IQ
 
