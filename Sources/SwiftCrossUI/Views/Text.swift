@@ -1,3 +1,5 @@
+import Foundation
+
 /// A view the displays text.
 ///
 /// ``Text`` truncates its content to fit within its proposed size. To wrap
@@ -45,14 +47,61 @@
 ///
 /// The new layout system behaviour is in line with SwiftUI's layout behaviour.
 public struct Text: Sendable {
+    private enum Storage {
+        case string(String)
+        case attributedString(AttributedString)
+    }
+
+    private var storage: Storage
+
     /// The string to be shown in the text view.
-    public private(set) var string: String
+    public var string: String {
+        switch storage {
+            case .string(let s): s
+            case .attributedString(let a): String(a.characters)
+        }
+    }
 
     /// Creates a new text view that displays a string.
     ///
     /// - Parameter string: The string to display.
     public init(_ string: String) {
-        self.string = string
+        self.storage = .string(string)
+    }
+
+    public init(_ attributedString: AttributedString) {
+        self.storage = .attributedString(attributedString)
+    }
+
+    // The fact that LineStyle is Hashable but Pattern isn't matches SwiftUI. Go figure.
+    public struct LineStyle: Hashable, Sendable {
+        public struct Pattern: Sendable {
+            @_spi(Backends) public enum Kind: Hashable, Sendable {
+                case solid
+                case dot
+                case dash
+                case dashDot
+                case dashDotDot
+            }
+
+            @_spi(Backends) public var kind: Kind
+
+            public static let solid = Pattern(kind: .solid)
+            public static let dot = Pattern(kind: .dot)
+            public static let dash = Pattern(kind: .dash)
+            public static let dashDot = Pattern(kind: .dashDot)
+            public static let dashDotDot = Pattern(kind: .dashDotDot)
+        }
+
+        @_spi(Backends) public var patternKind: Pattern.Kind
+        @_spi(Backends) public var color: Color?
+
+        public init(pattern: Pattern = .solid, color: Color? = nil) {
+            self.patternKind = pattern.kind
+            self.color = color
+        }
+
+        public static let single = LineStyle()
     }
 }
 
@@ -66,7 +115,15 @@ extension Text: ElementaryView {
     public func asWidget<Backend: BaseAppBackend>(
         backend: Backend
     ) -> Backend.Widget {
-        return backend.createTextView()
+        switch storage {
+            case .string(_):
+                return backend.createTextView()
+            case .attributedString(_):
+                guard let backend = backend as? any BackendFeatures.RichText else {
+                    fatalError("'\(Backend.self)' does not implement 'BackendFeatures.RichText'")
+                }
+                return backend.createRichTextView() as! Backend.Widget
+        }
     }
 
     public func computeLayout<Backend: BaseAppBackend>(
@@ -75,43 +132,80 @@ extension Text: ElementaryView {
         environment: EnvironmentValues,
         backend: Backend
     ) -> ViewLayoutResult {
-        let transformedString = environment.applyingTextTransforms(to: string)
+        var size: SIMD2<Int>
 
-        // TODO: Avoid this. Move it to commit once we figure out a solution for Gtk.
-        // Even in dry runs we must update the underlying text view widget
-        // because GtkBackend currently relies on querying the widget for text
-        // properties and such (via Pango).
-        backend
-            .updateTextView(widget, content: transformedString, environment: environment)
+        switch storage {
+            case .string(let string):
+                let transformedString = environment.applyingTextTransforms(to: string)
 
-        // UI frameworks often handle the zero proposal specially. We want to
-        // have standard text sizing behaviour so it's better for us to never
-        // propose zero in either dimension and then fix up the resulting size
-        // to match our expectations.
-        //
-        // Our desired behaviour is for a zero width proposal to result in at least
-        // one line's worth of height (for a non-empty string). Furthermore, if
-        // proposed more than one line's worth of height, then a zero width
-        // proposal should result in height equivalent to however many lines are
-        // required to put each character of the text on a new line (excluding
-        // whitespace).
-        //
-        // A zero height proposal should result in the text using at least one
-        // line of height (if non-empty).
-        var size = backend.size(
-            of: transformedString,
-            whenDisplayedIn: widget,
-            proposedWidth: proposedSize.width.flatMap {
-                // For text, an infinite proposal is the same as an unspecified
-                // proposal, and this works nicer with most backends than converting
-                // .infinity to a large integer (which is the alternative).
-                $0 == .infinity ? nil : $0
-            }.map(LayoutSystem.roundSize).map { max(1, $0) },
-            proposedHeight: proposedSize.height.flatMap {
-                $0 == .infinity ? nil : $0
-            }.map(LayoutSystem.roundSize).map { max(1, $0) },
-            environment: environment
-        )
+                // TODO: Avoid this. Move it to commit once we figure out a solution for Gtk.
+                // Even in dry runs we must update the underlying text view widget
+                // because GtkBackend currently relies on querying the widget for text
+                // properties and such (via Pango).
+                backend
+                    .updateTextView(widget, content: transformedString, environment: environment)
+
+                // UI frameworks often handle the zero proposal specially. We want to
+                // have standard text sizing behaviour so it's better for us to never
+                // propose zero in either dimension and then fix up the resulting size
+                // to match our expectations.
+                //
+                // Our desired behaviour is for a zero width proposal to result in at least
+                // one line's worth of height (for a non-empty string). Furthermore, if
+                // proposed more than one line's worth of height, then a zero width
+                // proposal should result in height equivalent to however many lines are
+                // required to put each character of the text on a new line (excluding
+                // whitespace).
+                //
+                // A zero height proposal should result in the text using at least one
+                // line of height (if non-empty).
+                size = backend.size(
+                    of: transformedString,
+                    whenDisplayedIn: widget,
+                    proposedWidth: proposedSize.width.flatMap {
+                        // For text, an infinite proposal is the same as an unspecified
+                        // proposal, and this works nicer with most backends than converting
+                        // .infinity to a large integer (which is the alternative).
+                        $0 == .infinity ? nil : $0
+                    }.map(LayoutSystem.roundSize).map { max(1, $0) },
+                    proposedHeight: proposedSize.height.flatMap {
+                        $0 == .infinity ? nil : $0
+                    }.map(LayoutSystem.roundSize).map { max(1, $0) },
+                    environment: environment
+                )
+            case .attributedString(let attributedString):
+                guard let backend = backend as? any BackendFeatures.RichText else {
+                    fatalError("'\(Backend.self)' does not implement 'BackendFeatures.RichText'")
+                }
+
+                let transformedString = environment.applyingTextTransforms(to: attributedString)
+
+                func computeSize<T: BackendFeatures.RichText>(
+                    backend: T,
+                    widget: AnyWidget
+                ) -> SIMD2<Int> {
+                    backend
+                        .updateRichTextView(
+                            widget.into(),
+                            content: transformedString,
+                            environment: environment
+                        )
+
+                    return backend.size(
+                        of: transformedString,
+                        whenDisplayedIn: widget.into(),
+                        proposedWidth: proposedSize.width.flatMap {
+                            $0 == .infinity ? nil : $0
+                        }.map(LayoutSystem.roundSize).map { max(1, $0) },
+                        proposedHeight: proposedSize.height.flatMap {
+                            $0 == .infinity ? nil : $0
+                        }.map(LayoutSystem.roundSize).map { max(1, $0) },
+                        environment: environment
+                    )
+                }
+
+                size = computeSize(backend: backend, widget: AnyWidget(widget))
+        }
 
         // If the proposed width was 0 and the resuling width was 1, then set the
         // resulting width to 0. See above for more detail.

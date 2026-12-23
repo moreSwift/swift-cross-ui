@@ -524,6 +524,31 @@ extension EnvironmentValues {
 
         return string
     }
+
+    func applyingTextTransforms(to attributedString: AttributedString) -> AttributedString {
+        var result = AttributedString()
+
+        switch textCase {
+            case .lowercase:
+                for run in attributedString.runs {
+                    result.append(AttributedString(
+                        String(attributedString[run.range].characters).lowercased(with: locale),
+                        attributes: run.attributes
+                    ))
+                }
+            case .uppercase:
+                for run in attributedString.runs {
+                    result.append(AttributedString(
+                        String(attributedString[run.range].characters).uppercased(with: locale),
+                        attributes: run.attributes
+                    ))
+                }
+            case nil:
+                result = attributedString
+        }
+
+        return result
+    }
 }
 
 /// A key that can be used to extend the environment with new properties.

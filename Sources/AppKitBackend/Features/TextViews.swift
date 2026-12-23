@@ -9,30 +9,12 @@ extension AppKitBackend: BackendFeatures.TextViews {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
-        let proposedSize = NSSize(
-            width: proposedWidth.map(Double.init) ?? .greatestFiniteMagnitude,
-            height: proposedHeight.map(Double.init) ?? .greatestFiniteMagnitude
-        )
-        let rect = NSString(string: text).boundingRect(
-            with: proposedSize,
-            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
-            attributes: Self.attributes(forTextIn: environment)
-        )
-
-        var height = rect.size.height
-
-        if let lineLimitSettings = environment.lineLimitSettings {
-            let limitedHeight =
-                Double(max(lineLimitSettings.limit, 1)) * environment.resolvedFont.lineHeight
-
-            if limitedHeight < height || lineLimitSettings.reservesSpace {
-                height = limitedHeight
-            }
-        }
-
-        return SIMD2(
-            Int(rect.size.width.rounded(.awayFromZero)),
-            Int(height.rounded(.awayFromZero))
+        return size(
+            of: AttributedString(text),
+            whenDisplayedIn: widget,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            environment: environment
         )
     }
 
@@ -65,51 +47,11 @@ extension AppKitBackend: BackendFeatures.TextViews {
         in environment: EnvironmentValues,
         useTextColor: Bool = false
     ) -> NSAttributedString {
-        NSAttributedString(
-            string: text,
-            attributes: attributes(forTextIn: environment, useTextColor: useTextColor)
+        translateAttributes(
+            from: AttributedString(text),
+            environment: environment,
+            useTextColor: useTextColor
         )
-    }
-
-    private static func attributes(
-        forTextIn environment: EnvironmentValues,
-        useTextColor: Bool = false
-    ) -> [NSAttributedString.Key: Any] {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment =
-            switch environment.multilineTextAlignment {
-                case .leading:
-                    .left
-                case .center:
-                    .center
-                case .trailing:
-                    .right
-            }
-
-        let resolvedFont = environment.resolvedFont
-
-        // This is definitely what these properties were intended for
-        paragraphStyle.minimumLineHeight = CGFloat(resolvedFont.lineHeight)
-        paragraphStyle.maximumLineHeight = CGFloat(resolvedFont.lineHeight)
-        paragraphStyle.lineSpacing = 0
-
-        let foregroundColor: NSColor
-        if useTextColor,
-           environment.suggestedForegroundColor
-           == environment.colorScheme.defaultForegroundColor
-        {
-            foregroundColor = NSColor.textColor
-        } else {
-            foregroundColor = NSColor.overridingVibrancy(
-                with: environment.suggestedForegroundColor.resolve(in: environment).nsColor
-            )
-        }
-
-        return [
-            .foregroundColor: foregroundColor,
-            .font: font(for: resolvedFont),
-            .paragraphStyle: paragraphStyle,
-        ]
     }
 
     static func font(for font: Font.Resolved) -> NSFont {
