@@ -10,8 +10,9 @@ extension AppKitBackend: BackendFeatures.RichText {
         from attributedString: AttributedString,
         environment: EnvironmentValues,
         useTextColor: Bool
-    ) -> NSAttributedString {
+    ) -> (text: NSAttributedString, maxLineHeight: Double) {
         let result = NSMutableAttributedString()
+        var maxLineHeight = 0.0
 
         let environmentAttributes = environment.attributes
 
@@ -28,7 +29,7 @@ extension AppKitBackend: BackendFeatures.RichText {
             if useTextColor, let foregroundColor: Color = mergedAttributes.foregroundColor {
                 nsForegroundColor = foregroundColor.resolve(in: environment).nsColor
             } else {
-                nsForegroundColor = NSColor.textColor
+                nsForegroundColor = .textColor
             }
 
             var attributesDictionary: [NSAttributedString.Key: Any] = [
@@ -43,6 +44,10 @@ extension AppKitBackend: BackendFeatures.RichText {
 
             if let attributeFont: Font = mergedAttributes.font {
                 let resolvedFont = attributeFont.resolve(in: environment.fontResolutionContext)
+
+                if resolvedFont.lineHeight > maxLineHeight {
+                    maxLineHeight = resolvedFont.lineHeight
+                }
 
                 // This is definitely what these properties were intended for
                 paragraphStyle.minimumLineHeight = CGFloat(resolvedFont.lineHeight)
@@ -113,7 +118,11 @@ extension AppKitBackend: BackendFeatures.RichText {
             result.append(NSAttributedString(string: text, attributes: attributesDictionary))
         }
 
-        return result
+        if maxLineHeight == 0.0 {
+            maxLineHeight = environment.resolvedFont.lineHeight
+        }
+
+        return (result, maxLineHeight)
     }
 
     public func size(
@@ -127,22 +136,25 @@ extension AppKitBackend: BackendFeatures.RichText {
             width: proposedWidth.map(Double.init) ?? .greatestFiniteMagnitude,
             height: proposedHeight.map(Double.init) ?? .greatestFiniteMagnitude
         )
-        let rect = Self.translateAttributes(
+
+        let (text, maxLineHeight) = Self.translateAttributes(
             from: attributedText,
             environment: environment,
             useTextColor: false
         )
-        .boundingRect(
-            with: proposedSize,
-            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
-            context: nil
-        )
+
+        let rect = text
+            .boundingRect(
+                with: proposedSize,
+                options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                context: nil
+            )
 
         var height = rect.size.height
 
         if let lineLimitSettings = environment.lineLimitSettings {
             let limitedHeight =
-                Double(max(lineLimitSettings.limit, 1)) * environment.resolvedFont.lineHeight
+                Double(max(lineLimitSettings.limit, 1)) * maxLineHeight
 
             if limitedHeight < height || lineLimitSettings.reservesSpace {
                 height = limitedHeight
