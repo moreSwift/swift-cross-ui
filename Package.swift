@@ -446,7 +446,8 @@ if androidBackendSupported {
         // Already a dependency of AndroidKit, which requires the same version.
         .package(
             url: "https://github.com/swift-android-sdk/swift-android-native.git",
-            from: "2.0.0"
+            // Newer versions add conflicting AndroidMedia target.
+            "2.0.0"..<"2.1.1"
         ),
     ]
 
