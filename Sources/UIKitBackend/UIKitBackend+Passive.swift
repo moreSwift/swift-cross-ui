@@ -66,38 +66,18 @@ extension UIKitBackend: BackendFeatures.RichText {
                 attributesDictionary[.kern] = NSNumber(value: kerning)
             }
 
-            if let strikethroughStyle: Text.LineStyle = mergedAttributes.strikethroughStyle {
-                if let color = strikethroughStyle.color {
-                    attributesDictionary[.strikethroughColor] = color.resolve(in: environment)
-                        .uiColor
-                } else {
-                    attributesDictionary[.strikethroughColor] = uiForegroundColor
-                }
-
-                attributesDictionary[.strikethroughStyle] = switch strikethroughStyle.patternKind {
-                    case .solid: NSNumber(value: NSUnderlineStyle.single.rawValue)
-                    case .dot: NSNumber(value: NSUnderlineStyle.patternDot.rawValue)
-                    case .dash: NSNumber(value: NSUnderlineStyle.patternDash.rawValue)
-                    case .dashDot: NSNumber(value: NSUnderlineStyle.patternDashDot.rawValue)
-                    case .dashDotDot: NSNumber(value: NSUnderlineStyle.patternDashDotDot.rawValue)
-                }
+            if mergedAttributes.isStrikethrough == true {
+                attributesDictionary[.strikethroughColor] = uiForegroundColor
+                attributesDictionary[.strikethroughStyle] = NSNumber(
+                    value: NSUnderlineStyle.single.rawValue
+                )
             }
 
-            if let underlineStyle: Text.LineStyle = mergedAttributes.underlineStyle {
-                if let color = underlineStyle.color {
-                    attributesDictionary[.underlineColor] = color.resolve(in: environment)
-                        .uiColor
-                } else {
-                    attributesDictionary[.underlineColor] = uiForegroundColor
-                }
-
-                attributesDictionary[.underlineStyle] = switch underlineStyle.patternKind {
-                    case .solid: NSNumber(value: NSUnderlineStyle.single.rawValue)
-                    case .dot: NSNumber(value: NSUnderlineStyle.patternDot.rawValue)
-                    case .dash: NSNumber(value: NSUnderlineStyle.patternDash.rawValue)
-                    case .dashDot: NSNumber(value: NSUnderlineStyle.patternDashDot.rawValue)
-                    case .dashDotDot: NSNumber(value: NSUnderlineStyle.patternDashDotDot.rawValue)
-                }
+            if mergedAttributes.isUnderlined == true {
+                attributesDictionary[.underlineColor] = uiForegroundColor
+                attributesDictionary[.underlineStyle] = NSNumber(
+                    value: NSUnderlineStyle.single.rawValue
+                )
             }
 
             if let textAlignment = mergedAttributes.textAlignment {
@@ -112,6 +92,7 @@ extension UIKitBackend: BackendFeatures.RichText {
                     }
             }
 
+            // FIXME: Doesn't work with our custom text container
             if let link = mergedAttributes.link {
                 attributesDictionary[.link] = link as NSURL
             }

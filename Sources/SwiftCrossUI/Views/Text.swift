@@ -72,37 +72,6 @@ public struct Text: Sendable {
     public init(_ attributedString: AttributedString) {
         self.storage = .attributedString(attributedString)
     }
-
-    // The fact that LineStyle is Hashable but Pattern isn't matches SwiftUI. Go figure.
-    public struct LineStyle: Hashable, Sendable {
-        public struct Pattern: Sendable {
-            @_spi(Backends) public enum Kind: Hashable, Sendable {
-                case solid
-                case dot
-                case dash
-                case dashDot
-                case dashDotDot
-            }
-
-            @_spi(Backends) public var kind: Kind
-
-            public static let solid = Pattern(kind: .solid)
-            public static let dot = Pattern(kind: .dot)
-            public static let dash = Pattern(kind: .dash)
-            public static let dashDot = Pattern(kind: .dashDot)
-            public static let dashDotDot = Pattern(kind: .dashDotDot)
-        }
-
-        @_spi(Backends) public var patternKind: Pattern.Kind
-        @_spi(Backends) public var color: Color?
-
-        public init(pattern: Pattern = .solid, color: Color? = nil) {
-            self.patternKind = pattern.kind
-            self.color = color
-        }
-
-        public static let single = LineStyle()
-    }
 }
 
 extension Text: View {

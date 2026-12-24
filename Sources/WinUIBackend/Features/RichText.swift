@@ -3,9 +3,6 @@ import Foundation
 import WinUI
 import WindowsFoundation
 
-// AttributedString.runs causes linker errors in Swift <6.4
-// https://github.com/swiftlang/swift/issues/88132
-
 extension WinUIBackend: BackendFeatures.RichText {
     public func createRichTextView() -> Widget {
         let widget = RichTextBlock()
@@ -17,7 +14,7 @@ extension WinUIBackend: BackendFeatures.RichText {
         for attributedString: AttributedString,
         environment: EnvironmentValues
     ) -> (block: Paragraph, maxLineHeight: Double) {
-        #if swift(<6.4)
+        #if compiler(<6.4)
             fatalError(
                 """
                 Due to issues with AttributedString on Windows, rich text support on Windows requires Swift 6.4 or later.
@@ -39,7 +36,8 @@ extension WinUIBackend: BackendFeatures.RichText {
                 let windowsRun = Run()
                 windowsRun.text = String(attributedString[foundationRun.range].characters)
 
-                let resolvedFont = mergedAttributes.font?.resolve(in: environment.fontResolutionContext) ?? environment.resolvedFont
+                let resolvedFont = mergedAttributes.font?
+                    .resolve(in: environment.fontResolutionContext) ?? environment.resolvedFont
                 windowsRun.fontSize = resolvedFont.pointSize
                 windowsRun.fontWeight.weight = resolvedFont.winUIFontWeight
                 if resolvedFont.isItalic {
@@ -63,7 +61,9 @@ extension WinUIBackend: BackendFeatures.RichText {
                     totalCharacterSpacingPx += tracking
                 }
 
-                windowsRun.characterSpacing = Int32(totalCharacterSpacingPx * 1000.0 / resolvedFont.pointSize)
+                windowsRun.characterSpacing = Int32(
+                    totalCharacterSpacingPx * 1000.0 / resolvedFont.pointSize
+                )
 
                 if let foregroundColor = mergedAttributes.foregroundColor {
                     let foregroundBrush = SolidColorBrush()
@@ -103,7 +103,7 @@ extension WinUIBackend: BackendFeatures.RichText {
         let richTextBlock = widget as! RichTextBlock
 
         let (paragraph, maxLineHeight) = paragraph(for: attributedText, environment: environment)
-        
+
         richTextBlock.blocks.clear()
         richTextBlock.blocks.append(paragraph)
 

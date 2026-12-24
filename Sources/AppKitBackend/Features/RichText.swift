@@ -69,38 +69,18 @@ extension AppKitBackend: BackendFeatures.RichText {
                 attributesDictionary[.kern] = NSNumber(value: kerning)
             }
 
-            if let strikethroughStyle: Text.LineStyle = mergedAttributes.strikethroughStyle {
-                if let color = strikethroughStyle.color {
-                    attributesDictionary[.strikethroughColor] = color.resolve(in: environment)
-                        .nsColor
-                } else {
-                    attributesDictionary[.strikethroughColor] = nsForegroundColor
-                }
-
-                attributesDictionary[.strikethroughStyle] = switch strikethroughStyle.patternKind {
-                    case .solid: NSNumber(value: NSUnderlineStyle.single.rawValue)
-                    case .dot: NSNumber(value: NSUnderlineStyle.patternDot.rawValue)
-                    case .dash: NSNumber(value: NSUnderlineStyle.patternDash.rawValue)
-                    case .dashDot: NSNumber(value: NSUnderlineStyle.patternDashDot.rawValue)
-                    case .dashDotDot: NSNumber(value: NSUnderlineStyle.patternDashDotDot.rawValue)
-                }
+            if mergedAttributes.isStrikethrough == true {
+                attributesDictionary[.strikethroughColor] = nsForegroundColor
+                attributesDictionary[.strikethroughStyle] = NSNumber(
+                    value: NSUnderlineStyle.single.rawValue
+                )
             }
 
-            if let underlineStyle: Text.LineStyle = mergedAttributes.underlineStyle {
-                if let color = underlineStyle.color {
-                    attributesDictionary[.underlineColor] = color.resolve(in: environment)
-                        .nsColor
-                } else {
-                    attributesDictionary[.underlineColor] = nsForegroundColor
-                }
-
-                attributesDictionary[.underlineStyle] = switch underlineStyle.patternKind {
-                    case .solid: NSNumber(value: NSUnderlineStyle.single.rawValue)
-                    case .dot: NSNumber(value: NSUnderlineStyle.patternDot.rawValue)
-                    case .dash: NSNumber(value: NSUnderlineStyle.patternDash.rawValue)
-                    case .dashDot: NSNumber(value: NSUnderlineStyle.patternDashDot.rawValue)
-                    case .dashDotDot: NSNumber(value: NSUnderlineStyle.patternDashDotDot.rawValue)
-                }
+            if mergedAttributes.isUnderlined == true {
+                attributesDictionary[.underlineColor] = nsForegroundColor
+                attributesDictionary[.underlineStyle] = NSNumber(
+                    value: NSUnderlineStyle.single.rawValue
+                )
             }
 
             if let textAlignment = mergedAttributes.textAlignment {
@@ -115,6 +95,8 @@ extension AppKitBackend: BackendFeatures.RichText {
                     }
             }
 
+            // TODO(bbrk24): Links are only clickable when text selection is enabled. This seems to
+            // be default NSTextField behavior.
             if let link = mergedAttributes.link {
                 attributesDictionary[.link] = link as NSURL
             }
@@ -181,7 +163,7 @@ extension AppKitBackend: BackendFeatures.RichText {
             from: content,
             environment: environment,
             useTextColor: true
-        )
+        ).text
         if field.isSelectable && !environment.isTextSelectionEnabled {
             field.abortEditing()
         }

@@ -60,19 +60,19 @@ public struct _SwiftCrossUIAttributes: AttributeScope {
 
     public let kern: KerningAttribute
 
-    public enum StrikethroughStyleAttribute: AttributedStringKey {
-        public typealias Value = Text.LineStyle
-        public static let name = "SwiftCrossUI.StrikethroughStyle"
+    public enum StrikethroughAttribute: CodableAttributedStringKey {
+        public typealias Value = Bool
+        public static let name = "SwiftCrossUI.IsStrikethrough"
     }
 
-    public let strikethroughStyle: StrikethroughStyleAttribute
+    public let isStrikethrough: StrikethroughAttribute
 
-    public enum UnderlineStyleAttribute: AttributedStringKey {
-        public typealias Value = Text.LineStyle
-        public static let name = "SwiftCrossUI.UnderlineStyle"
+    public enum UnderlineAttribute: CodableAttributedStringKey {
+        public typealias Value = Bool
+        public static let name = "SwiftCrossUI.IsUnderlined"
     }
 
-    public let underlineStyle: UnderlineStyleAttribute
+    public let isUnderlined: UnderlineAttribute
 
     public enum TextAlignmentAttribute: AttributedStringKey {
         public typealias Value = HorizontalAlignment

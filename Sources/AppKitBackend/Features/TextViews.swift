@@ -51,7 +51,7 @@ extension AppKitBackend: BackendFeatures.TextViews {
             from: AttributedString(text),
             environment: environment,
             useTextColor: useTextColor
-        )
+        ).text
     }
 
     static func font(for font: Font.Resolved) -> NSFont {
