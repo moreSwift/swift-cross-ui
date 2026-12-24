@@ -87,6 +87,13 @@ extension GtkBackend: BackendFeatures.RichText {
                     Attribute(weight: weightNumber)
                 ])
 
+                switch resolvedFont.design {
+                    case .default:
+                        break
+                    case .monospaced:
+                        runAttributes.append(Attribute(fontFamily: "monospace"))
+                }
+
                 if resolvedFont.isItalic {
                     runAttributes.append(Attribute(style: .italic))
                 }
@@ -135,10 +142,16 @@ extension GtkBackend: BackendFeatures.RichText {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
-        let layout = gtk_widget_create_pango_layout(widget.widgetPointer, String(attributedText.characters))
+        let layout = gtk_widget_create_pango_layout(
+            widget.widgetPointer,
+            String(attributedText.characters)
+        )
         defer { g_object_unref(UnsafeMutableRawPointer(layout)) }
 
-        let (attributes, maxLineHeight) = Self.attributes(for: attributedText, environment: environment)
+        let (attributes, maxLineHeight) = Self.attributes(
+            for: attributedText,
+            environment: environment
+        )
 
         pango_layout_set_attributes(layout, attributes.ptr)
         pango_layout_set_wrap(layout, PANGO_WRAP_WORD_CHAR)

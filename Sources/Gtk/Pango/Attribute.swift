@@ -21,6 +21,10 @@ public final class Attribute {
         pango_attribute_destroy(ptr)
     }
 
+    public convenience init(fontFamily: String) {
+        self.init(pointer: pango_attr_family_new(fontFamily))
+    }
+
     public convenience init(style: Style) {
         self.init(pointer: pango_attr_style_new(PangoStyle(style.rawValue)))
     }
