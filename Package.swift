@@ -62,7 +62,7 @@ if let backend = env["SCUI_DEFAULT_BACKEND"] {
     #else
         defaultBackendDependencies = [
             .target(name: "WinUIBackend", condition: .when(platforms: [.windows])),
-            .target(name: "GtkBackend", condition: .when(platforms: [.linux])),
+            .target(name: "GtkBackend", condition: .when(platforms: [.linux, .custom("freebsd")])),
         ]
     #endif
 
@@ -208,9 +208,9 @@ let package = Package(
             dependencies: [
                 "SwiftCrossUIMacrosPlugin",
                 "SwiftCrossUIMetadataSupport",
+                "MutexCompat",
                 .product(name: "ImageFormats", package: "swift-image-formats"),
                 .product(name: "Logging", package: "swift-log"),
-                .product(name: "Mutex", package: "swift-mutex"),
                 .product(name: "ObservationPolyfillCore", package: "swift-observation-polyfill"),
                 .product(name: "ObservationPolyfill", package: "swift-observation-polyfill"),
             ],
@@ -241,6 +241,19 @@ let package = Package(
             ]
         ),
         .target(name: "SwiftCrossUIMetadataSupport"),
+        // Mutex compatibility shim: Only old apple platforms need swift-mutex, all
+        // other platforms have access to Swift 6's stdlib Mutex import, which
+        // implements the same API. We prefer the stdlib over a dependency.
+        .target(
+            name: "MutexCompat",
+            dependencies: [
+                .product(
+                    name: "Mutex", package: "swift-mutex",
+                    condition: .when(platforms: [
+                        .macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS,
+                    ]))
+            ]
+        ),
         .target(
             name: "DefaultBackend",
             dependencies: defaultBackendDependencies
@@ -267,7 +280,7 @@ let package = Package(
             dependencies: [
                 "CGtk",
                 "GtkCHelpers",
-                .product(name: "Mutex", package: "swift-mutex"),
+                "MutexCompat",
             ],
             exclude: ["LICENSE.md"]
         ),
@@ -319,6 +332,7 @@ let package = Package(
             name: "WinUIBackend",
             dependencies: [
                 "SwiftCrossUI",
+                "MutexCompat",
                 // Even though these dependencies should be able to be unconditional
                 // dependencies, we have to only include them on Windows to workaround
                 // a swift-build bug where SwiftPM 6.4+ tries to build some of our
@@ -348,11 +362,6 @@ let package = Package(
                 .product(
                     name: "WindowsFoundation",
                     package: "swift-winui",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Mutex",
-                    package: "swift-mutex",
                     condition: .when(platforms: [.windows])
                 ),
             ]
@@ -437,7 +446,8 @@ if androidBackendSupported {
         // Already a dependency of AndroidKit, which requires the same version.
         .package(
             url: "https://github.com/swift-android-sdk/swift-android-native.git",
-            from: "2.0.0"
+            // Newer versions add conflicting AndroidMedia target.
+            "2.0.0"..<"2.1.1"
         ),
     ]
 

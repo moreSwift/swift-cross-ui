@@ -5,7 +5,7 @@ import AndroidKit
 import AndroidGraphics
 import AndroidBackendShim
 import AndroidLooper
-import Mutex
+import MutexCompat
 import DequeModule
 
 // Many force tries are required for the Android backend but we don't really want them
