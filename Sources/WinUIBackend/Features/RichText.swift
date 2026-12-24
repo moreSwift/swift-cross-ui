@@ -2,6 +2,7 @@
 import Foundation
 import WinUI
 import WindowsFoundation
+import UWP
 
 extension WinUIBackend: BackendFeatures.RichText {
     public func createRichTextView() -> Widget {
@@ -71,7 +72,16 @@ extension WinUIBackend: BackendFeatures.RichText {
                     windowsRun.foreground = foregroundBrush
                 }
 
-                // TODO: backgroundColor, strikethroughStyle, underlineStyle, baselineOffset, textAlignment
+                var textDecorations: TextDecorations = .none
+                if mergedAttributes.isStrikethrough == true {
+                    textDecorations.rawValue |= TextDecorations.strikethrough.rawValue
+                }
+                if mergedAttributes.isUnderlined == true {
+                    textDecorations.rawValue |= TextDecorations.underline.rawValue
+                }
+                windowsRun.textDecorations = textDecorations
+
+                // TODO: backgroundColor, baselineOffset, textAlignment
                 // these have no direct equivalent in WinUI
 
                 if let link = mergedAttributes.link {
