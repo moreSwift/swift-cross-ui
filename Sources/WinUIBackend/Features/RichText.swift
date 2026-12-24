@@ -6,7 +6,6 @@ import WindowsFoundation
 // AttributedString.runs causes linker errors in Swift <6.4
 // https://github.com/swiftlang/swift/issues/88132
 
-#if false
 extension WinUIBackend: BackendFeatures.RichText {
     public func createRichTextView() -> Widget {
         let widget = RichTextBlock()
@@ -18,64 +17,80 @@ extension WinUIBackend: BackendFeatures.RichText {
         for attributedString: AttributedString,
         environment: EnvironmentValues
     ) -> (block: Paragraph, maxLineHeight: Double) {
-        let paragraph = Paragraph()
-        var maxLineHeight = 0.0
-
-        let environmentAttributes = environment.attributes
-
-        for foundationRun in attributedString.runs {
-            let mergedAttributes = environmentAttributes.merging(
-                foundationRun.attributes,
-                mergePolicy: .keepNew
+        #if swift(<6.4)
+            fatalError(
+                """
+                Due to issues with AttributedString on Windows, rich text support on Windows requires Swift 6.4 or later.
+                For details, see https://github.com/swiftlang/swift/issues/88132
+                """
             )
+        #else
+            let paragraph = Paragraph()
+            var maxLineHeight = 0.0
 
-            let windowsRun = Run()
-            windowsRun.text = String(attributedString[foundationRun.range].characters)
+            let environmentAttributes = environment.attributes
 
-            let resolvedFont = mergedAttributes.font?.resolve(in: environment.fontResolutionContext) ?? environment.resolvedFont
-            windowsRun.fontSize = resolvedFont.pointSize
-            windowsRun.fontWeight.weight = resolvedFont.winUIFontWeight
-            if resolvedFont.isItalic {
-                windowsRun.fontStyle = .italic
+            for foundationRun in attributedString.runs {
+                let mergedAttributes = environmentAttributes.merging(
+                    foundationRun.attributes,
+                    mergePolicy: .keepNew
+                )
+
+                let windowsRun = Run()
+                windowsRun.text = String(attributedString[foundationRun.range].characters)
+
+                let resolvedFont = mergedAttributes.font?.resolve(in: environment.fontResolutionContext) ?? environment.resolvedFont
+                windowsRun.fontSize = resolvedFont.pointSize
+                windowsRun.fontWeight.weight = resolvedFont.winUIFontWeight
+                if resolvedFont.isItalic {
+                    windowsRun.fontStyle = .italic
+                }
+                // TODO(bbrk24): handle font design and line height
+
+                if resolvedFont.lineHeight > maxLineHeight {
+                    maxLineHeight = resolvedFont.lineHeight
+                }
+
+                // In typesetting, kerning is specific to the pair of characters and tracking is global.
+                // That doesn't matter when you're setting it on a range of text anyways. In
+                // AppKit/UIKit, they do the same thing but handle some edge cases with text wrapping
+                // differently. WinUI has no equivalent concept, so just combine them.
+                var totalCharacterSpacingPx = 0.0
+                if let kerning = mergedAttributes.kern {
+                    totalCharacterSpacingPx += kerning
+                }
+                if let tracking = mergedAttributes.tracking {
+                    totalCharacterSpacingPx += tracking
+                }
+
+                windowsRun.characterSpacing = Int32(totalCharacterSpacingPx * 1000.0 / resolvedFont.pointSize)
+
+                if let foregroundColor = mergedAttributes.foregroundColor {
+                    let foregroundBrush = SolidColorBrush()
+                    foregroundBrush.color = foregroundColor.resolve(in: environment).uwpColor
+                    windowsRun.foreground = foregroundBrush
+                }
+
+                // TODO: backgroundColor, strikethroughStyle, underlineStyle, baselineOffset, textAlignment
+                // these have no direct equivalent in WinUI
+
+                if let link = mergedAttributes.link {
+                    let hyperlink = Hyperlink()
+                    hyperlink.navigateUri = Uri(link.absoluteString)
+                    hyperlink.inlines.append(windowsRun)
+
+                    paragraph.inlines.append(hyperlink)
+                } else {
+                    paragraph.inlines.append(windowsRun)
+                }
             }
-            // TODO(bbrk24): Font design handling (monospace vs normal)
-            // TODO: figure out how to apply line height
 
-            if resolvedFont.lineHeight > maxLineHeight {
-                maxLineHeight = resolvedFont.lineHeight
+            if maxLineHeight == 0.0 {
+                maxLineHeight = environment.resolvedFont.lineHeight
             }
 
-            // In typesetting, kerning is specific to the pair of characters and tracking is global.
-            // That doesn't matter when you're setting it on a range of text anyways. In
-            // AppKit/UIKit, they do the same thing but handle some edge cases with text wrapping
-            // differently. WinUI has no equivalent concept, so just combine them.
-            var totalCharacterSpacingPx = 0.0
-            if let kerning = mergedAttributes.kern {
-                totalCharacterSpacingPx += kerning
-            }
-            if let tracking = mergedAttributes.tracking {
-                totalCharacterSpacingPx += tracking
-            }
-
-            windowsRun.characterSpacing = Int32(totalCharacterSpacingPx * 1000.0 / resolvedFont.pointSize)
-
-            if let foregroundColor = mergedAttributes.foregroundColor {
-                let foregroundBrush = SolidColorBrush()
-                foregroundBrush.color = foregroundColor.resolve(in: environment).uwpColor
-                windowsRun.foreground = foregroundBrush
-            }
-
-            // TODO: backgroundColor, strikethroughStyle, underlineStyle, baselineOffset, textAlignment
-            // these have no direct equivalent in WinUI
-
-            paragraph.inlines.append(windowsRun)
-        }
-
-        if maxLineHeight == 0.0 {
-            maxLineHeight = environment.resolvedFont.lineHeight
-        }
-
-        return (paragraph, maxLineHeight)
+            return (paragraph, maxLineHeight)
+        #endif
     }
 
     public func size(
@@ -125,4 +140,3 @@ extension WinUIBackend: BackendFeatures.RichText {
         richTextBlock.isTextSelectionEnabled = environment.isTextSelectionEnabled
     }
 }
-#endif
