@@ -115,6 +115,10 @@ extension AppKitBackend: BackendFeatures.RichText {
                     }
             }
 
+            if let link = mergedAttributes.link {
+                attributesDictionary[.link] = link as NSURL
+            }
+
             result.append(NSAttributedString(string: text, attributes: attributesDictionary))
         }
 
