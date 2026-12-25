@@ -11,16 +11,15 @@ extension GtkBackend: BackendFeatures.RichText {
     private static func attributes(
         for attributedString: AttributedString,
         environment: EnvironmentValues
-    ) -> (attributes: AttrList, maxLineHeight: Double) {
+    ) -> AttrList {
         let attributes = AttrList()
-        var maxLineHeight = 0.0
 
         let environmentAttributes = environment.attributes
 
-        var index = 0
+        var index: guint = 0
 
         for run in attributedString.runs {
-            let endIndex = index + attributedString[run.range].utf8.count
+            let endIndex = index + guint(attributedString[run.range].utf8.count)
             defer { index = endIndex }
 
             let mergedAttributes = environmentAttributes.merging(
@@ -49,10 +48,11 @@ extension GtkBackend: BackendFeatures.RichText {
                         green: guint16(resolvedBackgroundColor.green * Float(guint16.max)),
                         blue: guint16(resolvedBackgroundColor.green * Float(guint16.max))
                     ),
-                    Attribute(backgroundAlpha: guint16(
-                        resolvedBackgroundColor
-                            .opacity * Float(guint16.max)
-                    ))
+                    Attribute(
+                        backgroundAlpha: guint16(
+                            resolvedBackgroundColor.opacity * Float(guint16.max)
+                        )
+                    )
                 ])
             }
 
@@ -95,11 +95,7 @@ extension GtkBackend: BackendFeatures.RichText {
                 }
 
                 if resolvedFont.isItalic {
-                    runAttributes.append(Attribute(style: .italic))
-                }
-
-                if resolvedFont.lineHeight > maxLineHeight {
-                    maxLineHeight = resolvedFont.lineHeight
+                    runAttributes.append(Attribute(style: PANGO_STYLE_ITALIC))
                 }
             }
 
@@ -118,21 +114,24 @@ extension GtkBackend: BackendFeatures.RichText {
                 runAttributes.append(Attribute(rise: baselineOffset))
             }
 
-            // TODO: strikethroughStyle, underlineStyle, textAlignment
-            // TODO(bbrk24): Foundation attributes
+            if let isStrikethrough = mergedAttributes.isStrikethrough {
+                runAttributes.append(Attribute(strikethrough: isStrikethrough))
+            }
+
+            if mergedAttributes.isUnderlined == true {
+                runAttributes.append(Attribute(underline: PANGO_UNDERLINE_SINGLE))
+            }
+
+            // TODO(bbrk24): textAlignment and link
 
             for attribute in runAttributes {
-                attribute.startIndex = guint(index)
-                attribute.endIndex = guint(endIndex)
+                attribute.startIndex = index
+                attribute.endIndex = endIndex
                 attributes.insert(attribute)
             }
         }
 
-        if maxLineHeight == 0.0 {
-            maxLineHeight = environment.resolvedFont.lineHeight
-        }
-
-        return (attributes, maxLineHeight)
+        return attributes
     }
 
     public func size(
@@ -142,13 +141,14 @@ extension GtkBackend: BackendFeatures.RichText {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
+        // TODO(bbrk24): This just doesn't work.
         let layout = gtk_widget_create_pango_layout(
             widget.widgetPointer,
             String(attributedText.characters)
         )
         defer { g_object_unref(UnsafeMutableRawPointer(layout)) }
 
-        let (attributes, maxLineHeight) = Self.attributes(
+        let attributes = Self.attributes(
             for: attributedText,
             environment: environment
         )
@@ -174,21 +174,7 @@ extension GtkBackend: BackendFeatures.RichText {
 
         pango_layout_get_pixel_extents(layout, &rect, nil)
 
-        let width = Int(rect.x + rect.width)
-
-        // FIXME: rect.height, and in most cases even rect.y + rect.height, is smaller than it ends up actually needing.
-        // I'll add these to the Gtk target once it actually works
-        var height = Int(rect.height)
-
-        if let lineLimitSettings = environment.lineLimitSettings {
-            let maxHeight = Int((maxLineHeight * Double(lineLimitSettings.limit)).rounded(.up))
-
-            if maxHeight > height || lineLimitSettings.reservesSpace {
-                height = maxHeight
-            }
-        }
-
-        return SIMD2(width, height)
+        return SIMD2(Int(rect.x + rect.width), Int(rect.height))
     }
 
     public func updateRichTextView(
@@ -201,7 +187,7 @@ extension GtkBackend: BackendFeatures.RichText {
         textView.label = String(content.characters)
         textView.selectable = environment.isTextSelectionEnabled
 
-        let (attributes, _) = Self.attributes(for: content, environment: environment)
+        let attributes = Self.attributes(for: content, environment: environment)
 
         gtk_label_set_attributes(textView.opaquePointer, attributes.ptr)
     }

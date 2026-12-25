@@ -25,8 +25,8 @@ public final class Attribute {
         self.init(pointer: pango_attr_family_new(fontFamily))
     }
 
-    public convenience init(style: Style) {
-        self.init(pointer: pango_attr_style_new(PangoStyle(style.rawValue)))
+    public convenience init(style: PangoStyle) {
+        self.init(pointer: pango_attr_style_new(style))
     }
 
     public convenience init(weight: PangoWeight.RawValue) {
@@ -62,10 +62,16 @@ public final class Attribute {
     }
 
     public convenience init(lineHeight: Double) {
-        self
-            .init(pointer: pango_attr_line_height_new_absolute(CInt(
-                lineHeight *
-                    Double(PANGO_SCALE)
-            )))
+        self.init(
+            pointer: pango_attr_line_height_new_absolute(CInt(lineHeight * Double(PANGO_SCALE)))
+        )
+    }
+
+    public convenience init(underline: PangoUnderline) {
+        self.init(pointer: pango_attr_underline_new(underline))
+    }
+
+    public convenience init(strikethrough: Bool) {
+        self.init(pointer: pango_attr_strikethrough_new(strikethrough ? 1 : 0))
     }
 }
