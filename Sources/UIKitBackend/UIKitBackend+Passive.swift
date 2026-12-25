@@ -1,39 +1,122 @@
 @_spi(Backends) import SwiftCrossUI
 import UIKit
 
-extension UIKitBackend {
+extension UIKitBackend: BackendFeatures.RichText {
+    private static func translateAttributes(
+        from attributedString: AttributedString,
+        environment: EnvironmentValues,
+        defaultForegroundColor: UIColor = .label
+    ) -> (text: NSAttributedString, maxLineHeight: Double) {
+        let result = NSMutableAttributedString()
+        var maxLineHeight = 0.0
+
+        let environmentAttributes = environment.attributes
+
+        for run in attributedString.runs {
+            let paragraphStyle = NSMutableParagraphStyle()
+            paragraphStyle.lineBreakMode = .byWordWrapping
+
+            let text = String(attributedString[run.range].characters)
+            let mergedAttributes = environmentAttributes.merging(
+                run.attributes,
+                mergePolicy: .keepNew
+            )
+
+            var uiForegroundColor: UIColor
+            if let foregroundColor: Color = mergedAttributes.foregroundColor {
+                uiForegroundColor = foregroundColor.resolve(in: environment).uiColor
+            } else {
+                uiForegroundColor = defaultForegroundColor
+            }
+
+            var attributesDictionary: [NSAttributedString.Key: Any] = [
+                .paragraphStyle: paragraphStyle,
+                .foregroundColor: uiForegroundColor
+            ]
+
+            if let backgroundColor: Color = mergedAttributes.backgroundColor {
+                attributesDictionary[.backgroundColor] = backgroundColor.resolve(in: environment)
+                    .uiColor
+            }
+
+            if let attributeFont: Font = mergedAttributes.font {
+                let resolvedFont = attributeFont.resolve(in: environment.fontResolutionContext)
+
+                if resolvedFont.lineHeight > maxLineHeight {
+                    maxLineHeight = resolvedFont.lineHeight
+                }
+
+                // This is definitely what these properties were intended for
+                paragraphStyle.minimumLineHeight = CGFloat(resolvedFont.lineHeight)
+                paragraphStyle.maximumLineHeight = CGFloat(resolvedFont.lineHeight)
+                paragraphStyle.lineSpacing = 0
+
+                attributesDictionary[.font] = resolvedFont.uiFont
+            }
+
+            if let tracking: Double = mergedAttributes.tracking {
+                attributesDictionary[.tracking] = NSNumber(value: tracking)
+            }
+
+            if let baselineOffset: Double = mergedAttributes.baselineOffset {
+                attributesDictionary[.baselineOffset] = NSNumber(value: baselineOffset)
+            }
+
+            if let kerning: Double = mergedAttributes.kern {
+                attributesDictionary[.kern] = NSNumber(value: kerning)
+            }
+
+            if mergedAttributes.isStrikethrough == true {
+                attributesDictionary[.strikethroughColor] = uiForegroundColor
+                attributesDictionary[.strikethroughStyle] = NSNumber(
+                    value: NSUnderlineStyle.single.rawValue
+                )
+            }
+
+            if mergedAttributes.isUnderlined == true {
+                attributesDictionary[.underlineColor] = uiForegroundColor
+                attributesDictionary[.underlineStyle] = NSNumber(
+                    value: NSUnderlineStyle.single.rawValue
+                )
+            }
+
+            if let textAlignment = mergedAttributes.textAlignment {
+                paragraphStyle.alignment =
+                    switch textAlignment {
+                        case .leading:
+                            .left
+                        case .center:
+                            .center
+                        case .trailing:
+                            .right
+                    }
+            }
+
+            // FIXME: Doesn't work with our custom text container
+            if let link = mergedAttributes.link {
+                attributesDictionary[.link] = link as NSURL
+            }
+
+            result.append(NSAttributedString(string: text, attributes: attributesDictionary))
+        }
+
+        if maxLineHeight == 0.0 {
+            maxLineHeight = environment.resolvedFont.lineHeight
+        }
+
+        return (result, maxLineHeight)
+    }
+
     static func attributedString(
         text: String,
         environment: EnvironmentValues,
         defaultForegroundColor: UIColor = .label
     ) -> NSAttributedString {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment =
-            switch environment.multilineTextAlignment {
-                case .center:
-                    .center
-                case .leading:
-                    .natural
-                case .trailing:
-                    UITraitCollection.current.layoutDirection == .rightToLeft ? .left : .right
-            }
-        paragraphStyle.lineBreakMode = .byWordWrapping
-
-        // This is definitely what these properties were intended for
-        let resolvedFont = environment.resolvedFont
-        paragraphStyle.minimumLineHeight = CGFloat(resolvedFont.lineHeight)
-        paragraphStyle.maximumLineHeight = CGFloat(resolvedFont.lineHeight)
-        paragraphStyle.lineSpacing = 0
-
-        return NSAttributedString(
-            string: text,
-            attributes: [
-                .font: resolvedFont.uiFont,
-                .foregroundColor: environment.foregroundColor?
-                    .resolve(in: environment).uiColor ?? defaultForegroundColor,
-                .paragraphStyle: paragraphStyle,
-            ]
-        )
+        translateAttributes(
+            from: AttributedString(text),
+            environment: environment,
+            defaultForegroundColor: defaultForegroundColor
+        ).text
     }
 
     public func createTextView() -> Widget {
@@ -61,7 +144,31 @@ extension UIKitBackend {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
-        let attributedString = UIKitBackend.attributedString(text: text, environment: environment)
+        return size(
+            of: AttributedString(text),
+            whenDisplayedIn: widget,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            environment: environment
+        )
+    }
+
+    public func createRichTextView() -> Widget {
+        createTextView()
+    }
+
+    public func size(
+        of attributedText: AttributedString,
+        whenDisplayedIn widget: Widget,
+        proposedWidth: Int?,
+        proposedHeight: Int?,
+        environment: EnvironmentValues
+    ) -> SIMD2<Int> {
+        let (attributedString, maxLineHeight) = UIKitBackend.translateAttributes(
+            from: attributedText,
+            environment: environment
+        )
+
         let size = attributedString.boundingRect(
             with: CGSize(
                 width: proposedWidth.map(Double.init) ?? .greatestFiniteMagnitude,
@@ -75,7 +182,7 @@ extension UIKitBackend {
 
         if let lineLimitSettings = environment.lineLimitSettings {
             let limitedHeight =
-                Double(max(lineLimitSettings.limit, 1)) * environment.resolvedFont.lineHeight
+                Double(max(lineLimitSettings.limit, 1)) * maxLineHeight
 
             if limitedHeight < height || lineLimitSettings.reservesSpace {
                 height = limitedHeight
@@ -86,6 +193,20 @@ extension UIKitBackend {
             Int(size.width.rounded(.awayFromZero)),
             Int(height.rounded(.awayFromZero))
         )
+    }
+
+    public func updateRichTextView(
+        _ richTextView: Widget,
+        content: AttributedString,
+        environment: EnvironmentValues
+    ) {
+        let wrapper = richTextView as! WrapperWidget<TextView>
+        wrapper.child.overrideUserInterfaceStyle = environment.colorScheme.userInterfaceStyle
+        wrapper.child.attributedText = UIKitBackend.translateAttributes(
+            from: content,
+            environment: environment
+        ).text
+        wrapper.child.isSelectable = environment.isTextSelectionEnabled
     }
 
     public func createImageView() -> Widget {
