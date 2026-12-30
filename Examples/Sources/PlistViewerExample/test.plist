@@ -6,12 +6,16 @@
     <string>Hello, world!</string>
     <key>boolean-true</key>
     <true/>
-    <key>integer-value</key>
-    <integer>148</integer>
     <key>boolean-false</key>
     <false/>
+    <key>integer-value</key>
+    <integer>148</integer>
+    <key>integer-value-of-one</key>
+    <integer>1</integer>
     <key>real-value</key>
     <real>6.2831853072</real>
+    <key>integral-real-value</key>
+    <real>512.0</real>
     <key>date-value</key>
     <date>2038-01-19T03:14:08Z</date>
     <key>data-value</key>

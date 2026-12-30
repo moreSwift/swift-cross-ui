@@ -28,22 +28,21 @@ struct PlistValue: Hashable, Identifiable {
     }
 
     init(_ rawPlist: AnyHashable) {
-        switch rawPlist {
+        self.kind = switch rawPlist {
+            // NB: `as Bool` will also match int/float values of 1 or 0.
             case let value as NSNumber where value === kCFBooleanTrue || value === kCFBooleanFalse:
-                self.kind = .bool(value.boolValue)
-            case let value as NSNumber where String(cString: value.objCType) == "d":
-                self.kind = .real(value.doubleValue)
-            case let value as NSNumber:
-                self.kind = .integer(value.intValue)
-            case let value as String: self.kind = .string(value)
-            case let value as Date: self.kind = .date(value)
-            case let value as Data: self.kind = .data(value)
-            case let value as [AnyHashable]:
-                self.kind = .array(value.map(PlistValue.init))
-            case let value as [String: AnyHashable]:
-                self.kind = .dictionary(value.mapValues(PlistValue.init))
-            default:
-                fatalError("unsupported plist value type \(type(of: rawPlist))")
+                .bool(Bool(truncating: value))
+            case let value as Double: .real(value)
+            case let value as Int: .integer(value)
+
+            case let value as String: .string(value)
+            case let value as Date: .date(value)
+            case let value as Data: .data(value)
+
+            case let value as [AnyHashable]: .array(value.map(PlistValue.init))
+            case let value as [String: AnyHashable]: .dictionary(value.mapValues(PlistValue.init))
+
+            default: fatalError("unsupported plist value type \(type(of: rawPlist))")
         }
     }
 
@@ -76,7 +75,6 @@ struct PlistViewerApp: App {
     }
 
     func openFile() {
-        openWindow(id: "main")
         Task {
             guard let url = await chooseFile() else { return }
             do {
@@ -85,6 +83,7 @@ struct PlistViewerApp: App {
             } catch {
                 appState = .error(error)
             }
+            openWindow(id: "main")
         }
     }
 
@@ -203,6 +202,7 @@ struct ValueView: View {
                 case .bool(let bool): Toggle("", isOn: .constant(bool)).labelsHidden()
                 case .real(let double): TextField(value: .constant(double))
                 case .integer(let int): TextField(value: .constant(int))
+
                 case .string(let string):
                     TextField(text: .constant(string))
                 case .data(let data):
@@ -210,6 +210,7 @@ struct ValueView: View {
                         .fontDesign(.monospaced)
                 case .date(let date):
                     DatePicker(selection: .constant(date)) {}
+
                 case .array(let array): ArrayView(array)
                 case .dictionary(let dictionary): DictionaryView(dictionary)
             }
