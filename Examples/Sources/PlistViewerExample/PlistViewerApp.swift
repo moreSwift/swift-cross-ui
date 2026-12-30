@@ -8,37 +8,42 @@ import SwiftCrossUI
 
 enum AppState {
     case noFileOpened
-    case plistOpened(PlistValue)
+    case plistOpened(URL, PlistValue)
     case error(any Error)
 }
 
-enum PlistValue: Hashable {
-    case string(String)
-    case bool(Bool)
-    case real(Double)
-    case integer(Int)
-    case data(Data)
-    case date(Date)
-    case array([PlistValue])
-    case dictionary([String: PlistValue])
+struct PlistValue: Hashable, Identifiable {
+    let id = UUID()
+    var kind: Kind
+
+    enum Kind: Hashable {
+        case string(String)
+        case bool(Bool)
+        case real(Double)
+        case integer(Int)
+        case data(Data)
+        case date(Date)
+        case array([PlistValue])
+        case dictionary([String: PlistValue])
+    }
 
     init(_ rawPlist: AnyHashable) {
         switch rawPlist {
         case let value as NSNumber where value === kCFBooleanTrue || value === kCFBooleanFalse:
-            self = .bool(value.boolValue)
+            self.kind = .bool(value.boolValue)
         case let value as NSNumber where String(cString: value.objCType) == "d":
-            self = .real(value.doubleValue)
+            self.kind = .real(value.doubleValue)
         case let value as NSNumber:
-            self = .integer(value.intValue)
+            self.kind = .integer(value.intValue)
 
-        case let value as String: self = .string(value)
-        case let value as Date: self = .date(value)
-        case let value as Data: self = .data(value)
+        case let value as String: self.kind = .string(value)
+        case let value as Date: self.kind = .date(value)
+        case let value as Data: self.kind = .data(value)
 
         case let value as [AnyHashable]:
-            self = .array(value.map(PlistValue.init))
+            self.kind = .array(value.map(PlistValue.init))
         case let value as [String: AnyHashable]:
-            self = .dictionary(value.mapValues(PlistValue.init))
+            self.kind = .dictionary(value.mapValues(PlistValue.init))
 
         default:
             fatalError("unsupported plist value type \(type(of: rawPlist))")
@@ -46,15 +51,15 @@ enum PlistValue: Hashable {
     }
 
     var typeDescription: String {
-        switch self {
+        switch self.kind {
         case .string: "string"
-        case .bool: "boolean"
-        case .real: "real number"
+        case .bool: "bool"
+        case .real: "float"
         case .integer: "integer"
-        case .data: "base-64 encoded binary data"
+        case .data: "data"
         case .date: "date"
         case .array: "array"
-        case .dictionary: "dictionary"
+        case .dictionary: "dict"
         }
     }
 }
@@ -79,15 +84,24 @@ struct PlistViewerApp: App {
             guard let url = await chooseFile() else { return }
             do {
                 let plist = try readPlist(from: url)
-                appState = .plistOpened(PlistValue(plist))
+                appState = .plistOpened(url, PlistValue(plist))
             } catch {
                 appState = .error(error)
             }
         }
     }
 
+    var windowTitle: String {
+        switch appState {
+        case .plistOpened(let url, _):
+            "\(url.lastPathComponent) – PlistViewerExample"
+        case .error, .noFileOpened:
+            "PlistViewerExample"
+        }
+    }
+
     var body: some Scene {
-        Window("PlistViewerExample", id: "main") {
+        Window(windowTitle, id: "main") {
             #hotReloadable {
                 switch appState {
                 case .noFileOpened:
@@ -102,7 +116,7 @@ struct PlistViewerApp: App {
                         Text("\(error)").fontDesign(.monospaced)
                     }
                     .padding()
-                case .plistOpened(let plist):
+                case .plistOpened(_, let plist):
                     ScrollView {
                         ValueView(plist)
                     }
@@ -121,72 +135,88 @@ struct PlistViewerApp: App {
 
 struct DictionaryView: View {
     let dictionary: [String: PlistValue]
-    let nestingLevel: Int
-
-    init(_ dictionary: [String: PlistValue], nestingLevel: Int = 0) {
+    init(_ dictionary: [String: PlistValue]) {
         self.dictionary = dictionary
-        self.nestingLevel = nestingLevel
     }
 
     var body: some View {
         let sorted = dictionary.sorted { $0.key < $1.key }
-        List(sorted, id: \.key, selection: .constant(nil)) { key, value in
-            HStack {
-                VStack(alignment: .leading) {
-                    HStack(spacing: 5) {
+        VStack {
+            ForEach(sorted, id: \.key) { key, value in
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading) {
                         Text(key).font(.headline)
-                        Text("(\(value.typeDescription))")
+                        LabeledValueView(value)
                     }
-                    ValueView(value, nestingLevel: nestingLevel + 1)
+                    Spacer()
                 }
-                Spacer()
+                if value.id != sorted.last?.value.id {
+                    Divider()
+                }
             }
-            Divider()
         }
-        .padding(.leading, 20 * nestingLevel)
     }
 }
 
 struct ArrayView: View {
     let array: [PlistValue]
-    let nestingLevel: Int
-
-    init(_ array: [PlistValue], nestingLevel: Int = 0) {
+    init(_ array: [PlistValue]) {
         self.array = array
-        self.nestingLevel = nestingLevel
     }
 
     var body: some View {
-        List(array, id: \.self, selection: .constant(nil)) { value in
-            ValueView(value, nestingLevel: nestingLevel + 1)
-            Divider()
+        VStack {
+            ForEach(array, id: \.id) { value in
+                LabeledValueView(value)
+                if value.id != array.last?.id {
+                    Divider()
+                }
+            }
         }
-        .padding(.leading, 30 * nestingLevel)
+    }
+}
+
+struct LabeledValueView: View {
+    let value: PlistValue
+    init(_ value: PlistValue) {
+        self.value = value
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            HStack {
+                Text("[\(value.typeDescription)]")
+                Spacer()
+            }
+            .frame(width: 65)
+            ValueView(value)
+        }
     }
 }
 
 struct ValueView: View {
     let value: PlistValue
-    let nestingLevel: Int
-
-    init(_ value: PlistValue, nestingLevel: Int = 0) {
+    init(_ value: PlistValue) {
         self.value = value
-        self.nestingLevel = nestingLevel
     }
 
     var body: some View {
         Group {
-            switch value {
+            switch value.kind {
             case .bool(let bool): Toggle("", isOn: .constant(bool))
             case .real(let double): TextField(value: .constant(double))
             case .integer(let int): TextField(value: .constant(int))
 
-            case .string(let string): TextField(text: .constant(string))
-            case .data(let data): TextEditor(text: .constant(data.base64EncodedString()))
-            case .date(let date): DatePicker(selection: .constant(date)) {}
+            case .string(let string):
+                TextField(text: .constant(string))
+            case .data(let data):
+                TextEditor(text: .constant(data.base64EncodedString()))
+                    .fontDesign(.monospaced)
+            case .date(let date):
+                DatePicker(selection: .constant(date)) {}
 
-            case .array(let array): ArrayView(array, nestingLevel: nestingLevel)
-            case .dictionary(let dictionary): DictionaryView(dictionary, nestingLevel: nestingLevel)
+            case .array(let array): ArrayView(array)
+            case .dictionary(let dictionary): DictionaryView(dictionary)
             }
         }
         .disabled()
