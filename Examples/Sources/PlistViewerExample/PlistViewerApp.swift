@@ -200,7 +200,7 @@ struct ValueView: View {
     var body: some View {
         Group {
             switch value.kind {
-                case .bool(let bool): Toggle("", isOn: .constant(bool))
+                case .bool(let bool): Toggle("", isOn: .constant(bool)).labelsHidden()
                 case .real(let double): TextField(value: .constant(double))
                 case .integer(let int): TextField(value: .constant(int))
                 case .string(let string):
