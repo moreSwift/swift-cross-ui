@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>string-value</key>
+    <string>Hello, world!</string>
+    <key>boolean-true</key>
+    <true/>
+    <key>integer-value</key>
+    <integer>148</integer>
+    <key>boolean-false</key>
+    <false/>
+    <key>real-value</key>
+    <real>6.2831853072</real>
+    <key>date-value</key>
+    <date>2038-01-19T03:14:08Z</date>
+    <key>data-value</key>
+    <data>
+    KDM4MSwgMjExKQ==
+    </data>
+    <key>data-value-bigger</key>
+    <data>
+    Ym9va6gCAAAAAAUQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    AAAAAAAAAAAAAAAAAIgBAAAEAAAAAwMAAAAAACAFAAAAAQEAAFVzZXJzAAAABQAAAAEB
+    AABrYWxlYgAAAAcAAAABAQAARGVza3RvcAAMAAAAAQYAABAAAAAgAAAAMAAAAAgAAAAE
+    AwAANEgAAAAAAAAIAAAABAMAADp+AAAAAAAACAAAAAQDAAAFfwcAAAAAAAwAAAABBgAA
+    VAAAAGQAAAB0AAAACAAAAAAEAABBwd5EgAAAABgAAAABAgAAAgAAAAAAAAAPAAAAAAAA
+    AAAAAAAAAAAAAAAAAAEFAAAIAAAABAMAAAEAAAAAAAAABAAAAAMDAAD1AQAACAAAAAEJ
+    AABmaWxlOi8vLwwAAAABAQAATWFjaW50b3NoIEhECAAAAAQDAAAAUKEbcwAAAAgAAAAA
+    BAAAQcgkpasAAAAkAAAAAQEAAEU2NzREQTU4LTA1NDctNDM2RS1BNDIyLTRFMjEyOTRD
+    MUZCMBgAAAABAgAAgQAAAAEAAADvEwAAAQAAAAAAAAAAAAAAAQAAAAEBAAAvAAAA2AAA
+    AP7///8BAAAAAAAAABEAAAAEEAAAQAAAAAAAAAAFEAAAhAAAAAAAAAAQEAAAqAAAAAAA
+    AABAEAAAmAAAAAAAAAACIAAAfAEAAAAAAAAFIAAA7AAAAAAAAAAQIAAA/AAAAAAAAAAR
+    IAAAMAEAAAAAAAASIAAAEAEAAAAAAAATIAAAIAEAAAAAAAAgIAAAXAEAAAAAAAAwIAAA
+    yAAAAAAAAAABwAAA0AAAAAAAAAARwAAAIAAAAAAAAAASwAAA4AAAAAAAAAAB0AAAyAAA
+    AAAAAAAQ0AAABAAAAAAAAAA=
+    </data>
+    <key>array-value</key>
+    <array>
+        <string>String 1</string>
+        <string>String 2</string>
+        <string>String 2</string>
+    </array>
+    <key>dictionary-value</key>
+    <dict>
+        <key>nested-string-value</key>
+        <string>SwiftCrossUI</string>
+        <key>nested-integer-value</key>
+        <string>69420</string>
+    </dict>
+</dict>
+</plist>

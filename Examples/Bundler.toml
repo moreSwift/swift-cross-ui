@@ -85,6 +85,11 @@ identifier = "dev.swiftcrossui.PathsExample"
 product = "PathsExample"
 version = "0.1.0"
 
+[apps.PlistViewerExample]
+identifier = "dev.swiftcrossui.PlistViewerExample"
+product = "PlistViewerExample"
+version = "0.1.0"
+
 [apps.RandomNumberGeneratorExample]
 identifier = "dev.swiftcrossui.RandomNumberGeneratorExample"
 product = "RandomNumberGeneratorExample"

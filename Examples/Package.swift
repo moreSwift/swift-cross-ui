@@ -105,6 +105,10 @@ let package = Package(
             dependencies: exampleDependencies
         ),
         .executableTarget(
+            name: "PlistViewerExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
             name: "RandomNumberGeneratorExample",
             dependencies: exampleDependencies
         ),

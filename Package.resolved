@@ -1,5 +1,5 @@
 {
-  "originHash" : "10d9215cf3ff16af35189ba36378f23c4e7ac8afa7118303fd23db62240f74aa",
+  "originHash" : "129e772b8707483db56807f5b67f7d36745786c6f3346d075b75236d6013af5a",
   "pins" : [
     {
       "identity" : "androidkit",
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swift-android-sdk/swift-android-native.git",
       "state" : {
-        "revision" : "5f71c1584b3cbe3842d335ebb4d7b545205d9945",
-        "version" : "2.1.0"
+        "revision" : "f1b3a92fcc91ae7bc13254d0c82e4bfe0467077b",
+        "version" : "2.1.2"
       }
     },
     {
@@ -98,6 +98,15 @@
       "state" : {
         "revision" : "c361fe1d8d7731d5e25991b50be8f964731794ab",
         "version" : "0.6.1"
+      }
+    },
+    {
+      "identity" : "swift-issue-reporting",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pointfreeco/swift-issue-reporting",
+      "state" : {
+        "revision" : "b23bb4493c439d3e05152bc167014235ba3d47fc",
+        "version" : "2.1.2"
       }
     },
     {
@@ -177,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-system",
       "state" : {
-        "revision" : "640e5755b5826f4437eaeedd366fd776737db62c",
-        "version" : "1.9.0"
+        "revision" : "97add3185a407c9c2a8b5a09578c49bda2706dba",
+        "version" : "1.9.1"
       }
     },
     {
