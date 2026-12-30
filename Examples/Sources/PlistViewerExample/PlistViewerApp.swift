@@ -29,37 +29,34 @@ struct PlistValue: Hashable, Identifiable {
 
     init(_ rawPlist: AnyHashable) {
         switch rawPlist {
-        case let value as NSNumber where value === kCFBooleanTrue || value === kCFBooleanFalse:
-            self.kind = .bool(value.boolValue)
-        case let value as NSNumber where String(cString: value.objCType) == "d":
-            self.kind = .real(value.doubleValue)
-        case let value as NSNumber:
-            self.kind = .integer(value.intValue)
-
-        case let value as String: self.kind = .string(value)
-        case let value as Date: self.kind = .date(value)
-        case let value as Data: self.kind = .data(value)
-
-        case let value as [AnyHashable]:
-            self.kind = .array(value.map(PlistValue.init))
-        case let value as [String: AnyHashable]:
-            self.kind = .dictionary(value.mapValues(PlistValue.init))
-
-        default:
-            fatalError("unsupported plist value type \(type(of: rawPlist))")
+            case let value as NSNumber where value === kCFBooleanTrue || value === kCFBooleanFalse:
+                self.kind = .bool(value.boolValue)
+            case let value as NSNumber where String(cString: value.objCType) == "d":
+                self.kind = .real(value.doubleValue)
+            case let value as NSNumber:
+                self.kind = .integer(value.intValue)
+            case let value as String: self.kind = .string(value)
+            case let value as Date: self.kind = .date(value)
+            case let value as Data: self.kind = .data(value)
+            case let value as [AnyHashable]:
+                self.kind = .array(value.map(PlistValue.init))
+            case let value as [String: AnyHashable]:
+                self.kind = .dictionary(value.mapValues(PlistValue.init))
+            default:
+                fatalError("unsupported plist value type \(type(of: rawPlist))")
         }
     }
 
     var typeDescription: String {
         switch self.kind {
-        case .string: "string"
-        case .bool: "bool"
-        case .real: "float"
-        case .integer: "integer"
-        case .data: "data"
-        case .date: "date"
-        case .array: "array"
-        case .dictionary: "dict"
+            case .string: "string"
+            case .bool: "bool"
+            case .real: "float"
+            case .integer: "integer"
+            case .data: "data"
+            case .date: "date"
+            case .array: "array"
+            case .dictionary: "dict"
         }
     }
 }
@@ -93,10 +90,10 @@ struct PlistViewerApp: App {
 
     var windowTitle: String {
         switch appState {
-        case .plistOpened(let url, _):
-            "\(url.lastPathComponent) – PlistViewerExample"
-        case .error, .noFileOpened:
-            "PlistViewerExample"
+            case .plistOpened(let url, _):
+                "\(url.lastPathComponent) – PlistViewerExample"
+            case .error, .noFileOpened:
+                "PlistViewerExample"
         }
     }
 
@@ -104,23 +101,23 @@ struct PlistViewerApp: App {
         Window(windowTitle, id: "main") {
             #hotReloadable {
                 switch appState {
-                case .noFileOpened:
-                    VStack {
-                        Text("Please open a property list file (File → Open…).")
-                        Button("Open File…") { openFile() }
-                    }
-                    .padding()
-                case .error(let error):
-                    VStack {
-                        Text("Invalid property list file").font(.title)
-                        Text("\(error)").fontDesign(.monospaced)
-                    }
-                    .padding()
-                case .plistOpened(_, let plist):
-                    ScrollView {
-                        ValueView(plist)
-                    }
-                    .padding()
+                    case .noFileOpened:
+                        VStack {
+                            Text("Please open a property list file (File → Open…).")
+                            Button("Open File…") { openFile() }
+                        }
+                        .padding()
+                    case .error(let error):
+                        VStack {
+                            Text("Invalid property list file").font(.title)
+                            Text("\(error)").fontDesign(.monospaced)
+                        }
+                        .padding()
+                    case .plistOpened(_, let plist):
+                        ScrollView {
+                            ValueView(plist)
+                        }
+                        .padding()
                 }
             }
         }
@@ -203,20 +200,18 @@ struct ValueView: View {
     var body: some View {
         Group {
             switch value.kind {
-            case .bool(let bool): Toggle("", isOn: .constant(bool))
-            case .real(let double): TextField(value: .constant(double))
-            case .integer(let int): TextField(value: .constant(int))
-
-            case .string(let string):
-                TextField(text: .constant(string))
-            case .data(let data):
-                TextEditor(text: .constant(data.base64EncodedString()))
-                    .fontDesign(.monospaced)
-            case .date(let date):
-                DatePicker(selection: .constant(date)) {}
-
-            case .array(let array): ArrayView(array)
-            case .dictionary(let dictionary): DictionaryView(dictionary)
+                case .bool(let bool): Toggle("", isOn: .constant(bool))
+                case .real(let double): TextField(value: .constant(double))
+                case .integer(let int): TextField(value: .constant(int))
+                case .string(let string):
+                    TextField(text: .constant(string))
+                case .data(let data):
+                    TextEditor(text: .constant(data.base64EncodedString()))
+                        .fontDesign(.monospaced)
+                case .date(let date):
+                    DatePicker(selection: .constant(date)) {}
+                case .array(let array): ArrayView(array)
+                case .dictionary(let dictionary): DictionaryView(dictionary)
             }
         }
         .disabled()
