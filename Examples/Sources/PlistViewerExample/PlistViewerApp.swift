@@ -41,10 +41,10 @@ enum PlistValue {
             // - `let float as Double` will also match integer values.
             // - Calling `CFNumberIsFloatType` doesn't work on Windows since CoreFoundation isn't
             //   available on that platform.
-            case let float as NSNumber where String(cString: float.objCType) == "d":
+            case let float as NSNumber where ["d", "f"].contains(String(cString: float.objCType)):
                 .real(Double(truncating: float))
-            case let int as NSNumber:
-                .integer(Int(truncating: int))
+            case let int as Int:
+                .integer(int)
             case let string as String:
                 .string(string)
             case let date as Date:
