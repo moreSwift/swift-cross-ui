@@ -24,19 +24,40 @@ enum PlistValue {
 
     init(_ plist: Any) {
         self = switch plist {
-            // `as Bool` will also match integer/float values of 1 or 0.
-            case let bool as NSNumber where bool === kCFBooleanTrue || bool === kCFBooleanFalse:
+            // `NSNumber` is a class cluster; the exact type of an instance depends on the type of
+            // data contained within. So we check if the underlying type of our instance is the
+            // same as that of one created with a boolean value.
+            //
+            // Issues with other possible checks:
+            // - `let bool as Bool` will also match integer/float values of 1 or 0.
+            // - Checking for an `objCType` of `B` doesn't work at all (that corresponds to a
+            //   C++ `bool`, which `PropertyListSerialization` doesn't seem to use).
+            // - Checking against `kCFBooleanTrue` or `kCFBooleanFalse` doesn't work on Windows
+            //   since CoreFoundation isn't available on that platform.
+            case let bool as NSNumber where type(of: bool) == type(of: NSNumber(value: true)):
                 .bool(Bool(truncating: bool))
-            // `as Double` will also match integer values.
-            case let double as NSNumber where CFNumberIsFloatType(double):
-                .real(Double(truncating: double))
-            case let int as Int: .integer(int)
-            case let string as String: .string(string)
-            case let date as Date: .date(date)
-            case let data as Data: .data(data)
-            case let array as [Any]: .array(array.map(PlistValue.init))
-            case let dictionary as [String: Any]: .dictionary(dictionary.mapValues(PlistValue.init))
-            default: fatalError("unsupported plist value type \(type(of: plist))")
+            // An `NSNumber` created with a `Double` value will have an `objCType` of `"d"`.
+            //
+            // Issues with other possible checks:
+            // - `let float as Double` will also match integer values.
+            // - Calling `CFNumberIsFloatType` doesn't work on Windows since CoreFoundation isn't
+            //   available on that platform.
+            case let float as NSNumber where String(cString: float.objCType) == "d":
+                .real(Double(truncating: float))
+            case let int as Int:
+                .integer(int)
+            case let string as String:
+                .string(string)
+            case let date as Date:
+                .date(date)
+            case let data as Data:
+                .data(data)
+            case let array as [Any]:
+                .array(array.map(PlistValue.init))
+            case let dictionary as [String: Any]:
+                .dictionary(dictionary.mapValues(PlistValue.init))
+            default:
+                fatalError("unsupported plist value type \(type(of: plist))")
         }
     }
 }
@@ -192,15 +213,21 @@ struct ValueView: View {
                     Toggle("", isOn: .constant(bool))
                         .labelsHidden()
                         .toggleStyle(.switch)
-                case .real(let double): TextField(value: .constant(double))
-                case .integer(let int): TextField(value: .constant(int))
-                case .string(let string): TextField(text: .constant(string))
+                case .real(let double):
+                    TextField(value: .constant(double))
+                case .integer(let int):
+                    TextField(value: .constant(int))
+                case .string(let string):
+                    TextField(text: .constant(string))
                 case .data(let data):
                     TextEditor(text: .constant(data.base64EncodedString()))
                         .fontDesign(.monospaced)
-                case .date(let date): DatePicker(selection: .constant(date)) {}
-                case .array(let array): ArrayView(array)
-                case .dictionary(let dictionary): DictionaryView(dictionary)
+                case .date(let date):
+                    DatePicker(selection: .constant(date)) {}
+                case .array(let array):
+                    ArrayView(array)
+                case .dictionary(let dictionary):
+                    DictionaryView(dictionary)
             }
         }
         .disabled()
