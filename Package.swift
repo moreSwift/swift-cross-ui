@@ -248,10 +248,17 @@ let package = Package(
             name: "MutexCompat",
             dependencies: [
                 .product(
-                    name: "Mutex", package: "swift-mutex",
+                    name: "Mutex",
+                    package: "swift-mutex",
                     condition: .when(platforms: [
-                        .macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS,
-                    ]))
+                        .macOS,
+                        .macCatalyst,
+                        .iOS,
+                        .tvOS,
+                        .watchOS,
+                        .visionOS,
+                    ])
+                )
             ]
         ),
         .target(
