@@ -195,7 +195,7 @@ struct LabeledValueView: View {
                 Text("[\(typeDescription)]")
                 Spacer()
             }
-            .frame(width: 55)
+            .frame(width: 65)
             ValueView(value)
         }
     }
