@@ -124,3 +124,8 @@ version = '0.1.0'
 identifier = 'dev.swiftcrossui.ObservableExample'
 product = 'ObservableExample'
 version = '0.1.0'
+
+[apps.RichTextExample]
+identifier = 'dev.swiftcrossui.RichTextExample'
+product = 'RichTextExample'
+version = '0.1.0'

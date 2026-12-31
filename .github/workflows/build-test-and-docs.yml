@@ -121,7 +121,8 @@ jobs:
         swift build --target MusicPlayerExample && \
         swift build --target FontsExample && \
         swift build --target TapGesturesExample && \
-        swift build --target ObservableExample
+        swift build --target ObservableExample && \
+        swift build --target RichTextExample
 
   apitool:
     runs-on: macos-15
@@ -286,6 +287,7 @@ jobs:
         ../swift-bundler bundle WebViewExample --platform Android
         ../swift-bundler bundle WindowingExample --platform Android
         ../swift-bundler bundle ObservableExample --platform Android
+        ../swift-bundler bundle RichTextExample --platform Android
 
     - name: Build AndroidBackend and extract symbol graphs
       uses: ./.github/actions/extract-symbol-graphs
@@ -355,6 +357,7 @@ jobs:
             buildtarget FontsExample
             buildtarget TapGesturesExample
             buildtarget ObservableExample
+            buildtarget RichTextExample
 
             if [ $device_type != TV ]; then
               # Slider is not implemented for tvOS

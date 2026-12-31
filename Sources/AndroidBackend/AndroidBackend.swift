@@ -514,31 +514,13 @@ public final class AndroidBackend: BaseAppBackend {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
-        let widget = createTextView()
-        updateTextView(widget, content: text, environment: environment)
-
-        // 0x80000000 = View.MeasureSpec.AT_MOST
-        // 0x3FFFFFFF = View.MeasureSpec.makeMeasureSpec(Int32.max, View.MeasureSpec.UNSPECIFIED)
-        let widthSpec =
-            if let proposedWidth {
-                Int32(
-                    bitPattern: 0x80000000 |
-                        UInt32(Double(proposedWidth) * environment.windowScaleFactor) & ~0x40000000
-                )
-            } else {
-                0x3FFFFFFF as Int32
-            }
-        let heightSpec =
-            if let proposedHeight {
-                Int32(Double(proposedHeight) * environment.windowScaleFactor)
-            } else {
-                0x3FFFFFFF as Int32
-            }
-
-        widget.measure(widthSpec, heightSpec)
-        let width = Double(widget.getMeasuredWidth()) / environment.windowScaleFactor
-        let height = Double(widget.getMeasuredHeight()) / environment.windowScaleFactor
-        return SIMD2(Int(width.rounded(.up)), Int(height.rounded(.up)))
+        return size(
+            of: AttributedString(text),
+            whenDisplayedIn: widget,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            environment: environment
+        )
     }
 
     public func createSplitView(leadingChild: Widget, trailingChild: Widget) -> Widget {

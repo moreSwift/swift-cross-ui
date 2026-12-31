@@ -40,8 +40,8 @@ extension WinUIBackend: BackendFeatures.TextViews {
         return size
     }
 
-    private static func measure(
-        _ textBlock: TextBlock,
+    static func measure(
+        _ textBlock: Widget,
         proposedWidth: Int?,
         proposedHeight: Int?
     ) -> SIMD2<Int> {

@@ -133,5 +133,9 @@ let package = Package(
             name: "ObservableExample",
             dependencies: exampleDependencies
         ),
+        .executableTarget(
+            name: "RichTextExample",
+            dependencies: exampleDependencies
+        ),
     ]
 )
