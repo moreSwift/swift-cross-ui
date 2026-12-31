@@ -38,6 +38,19 @@ let package = Package(
     ] + hotReloadingDependencies,
     targets: [
         .executableTarget(
+            name: "AdvancedCustomizationExample",
+            dependencies: exampleDependencies,
+            resources: [.copy("Banner.png")]
+        ),
+        .executableTarget(
+            name: "ColorsExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "ControlFocusabilityTest",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
             name: "ControlsExample",
             dependencies: exampleDependencies
         ),
@@ -46,20 +59,57 @@ let package = Package(
             dependencies: exampleDependencies
         ),
         .executableTarget(
-            name: "RandomNumberGeneratorExample",
+            name: "FontsExample",
             dependencies: exampleDependencies
         ),
         .executableTarget(
-            name: "WindowingExample",
-            dependencies: exampleDependencies,
-            resources: [.copy("Banner.png")]
+            name: "ForEachExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "GradientsExample",
+            dependencies: exampleDependencies
         ),
         .executableTarget(
             name: "GreetingGeneratorExample",
             dependencies: exampleDependencies
         ),
         .executableTarget(
+            name: "HoverExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "IconsExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "MusicPlayerExample",
+            dependencies: [
+                .product(name: "MiniAudio", package: "swift-miniaudio")
+            ] + exampleDependencies
+        ),
+        .executableTarget(
             name: "NavigationExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "NotesExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "ObservableExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "PathsExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "PlistViewerExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
+            name: "RandomNumberGeneratorExample",
             dependencies: exampleDependencies
         ),
         .executableTarget(
@@ -75,11 +125,7 @@ let package = Package(
             dependencies: exampleDependencies
         ),
         .executableTarget(
-            name: "NotesExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "PathsExample",
+            name: "TapGesturesExample",
             dependencies: exampleDependencies
         ),
         .executableTarget(
@@ -87,51 +133,9 @@ let package = Package(
             dependencies: exampleDependencies
         ),
         .executableTarget(
-            name: "HoverExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "ForEachExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "AdvancedCustomizationExample",
+            name: "WindowingExample",
             dependencies: exampleDependencies,
             resources: [.copy("Banner.png")]
-        ),
-        .executableTarget(
-            name: "ColorsExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "GradientsExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "IconsExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "MusicPlayerExample",
-            dependencies: [
-                .product(name: "MiniAudio", package: "swift-miniaudio")
-            ] + exampleDependencies
-        ),
-        .executableTarget(
-            name: "FontsExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "TapGesturesExample",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "ControlFocusabilityTest",
-            dependencies: exampleDependencies
-        ),
-        .executableTarget(
-            name: "ObservableExample",
-            dependencies: exampleDependencies
         ),
     ]
 )
