@@ -24,17 +24,16 @@ enum PlistValue {
 
     init(_ plist: Any) {
         self = switch plist {
-            // `NSNumber` is a class cluster; the exact type of an instance depends on the type of
-            // data contained within. So we check if the underlying type of our instance is the
-            // same as that of one created with a boolean value.
+            // An `NSNumber` created with a `Bool` value will have an `objCType` of `"c"`
+            // (corresponding to a C `signed char`).
             //
             // Issues with other possible checks:
             // - `let bool as Bool` will also match integer/float values of 1 or 0.
-            // - Checking for an `objCType` of `B` doesn't work at all (that corresponds to a
-            //   C++ `bool`, which `PropertyListSerialization` doesn't seem to use).
             // - Checking against `kCFBooleanTrue` or `kCFBooleanFalse` doesn't work on Windows
             //   since CoreFoundation isn't available on that platform.
-            case let bool as NSNumber where type(of: bool) == type(of: NSNumber(value: true)):
+            // - Checking `type(of: bool) == type(of: NSNumber(value: true))` doesn't work on
+            //   Windows for some unknown reason.
+            case let bool as NSNumber where String(cString: bool.objCType) == "c":
                 .bool(Bool(truncating: bool))
             // An `NSNumber` created with a `Double` value will have an `objCType` of `"d"`.
             //
@@ -44,8 +43,8 @@ enum PlistValue {
             //   available on that platform.
             case let float as NSNumber where String(cString: float.objCType) == "d":
                 .real(Double(truncating: float))
-            case let int as Int:
-                .integer(int)
+            case let int as NSNumber:
+                .integer(Int(truncating: int))
             case let string as String:
                 .string(string)
             case let date as Date:
@@ -57,7 +56,7 @@ enum PlistValue {
             case let dictionary as [String: Any]:
                 .dictionary(dictionary.mapValues(PlistValue.init))
             default:
-                fatalError("unsupported plist value type \(type(of: plist))")
+                fatalError("unsupported plist value type \(type(of: plist)) (value: \(String(reflecting: plist)))")
         }
     }
 }
