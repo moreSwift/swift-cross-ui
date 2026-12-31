@@ -23,6 +23,9 @@ enum PlistValue {
     case dictionary([String: PlistValue])
 
     init(_ plist: Any) {
+        print(
+            "\(#function): initializing PlistValue with type: \(type(of: plist)), raw value: \(plist)"
+        )
         self = switch plist {
             // An `NSNumber` created with a `Bool` value will have an `objCType` of `"c"`
             // (corresponding to a C `signed char`).
@@ -60,6 +63,7 @@ enum PlistValue {
                     "unsupported plist value type \(type(of: plist)) (value: \(String(reflecting: plist)))"
                 )
         }
+        print("\(#function): successfully initialized to \(self)")
     }
 }
 
@@ -72,19 +76,26 @@ struct PlistViewerApp: App {
     @Environment(\.openWindow) private var openWindow
 
     func readPlist(from url: URL) throws -> PlistValue {
+        print("\(#function): reading plist from \(url)...")
         let data = try Data(contentsOf: url)
         let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
+        print("\(#function): read successfully, initializing PlistValue...")
+        defer { print("\(#function): PlistValue initialized successfully") }
         return PlistValue(plist)
     }
 
     func openFile() async {
+        print("\(#function): waiting for the user to choose a file...")
         guard let url = await chooseFile() else { return }
+        print("\(#function): file read successfully")
         do {
             let plist = try readPlist(from: url)
             appState = .plistOpened(url, plist)
         } catch {
+            print("\(#function): error occured while reading plist: \(error)")
             appState = .error(error)
         }
+        print("\(#function): (re)opening main window...")
         openWindow(id: "main")
     }
 
@@ -102,20 +113,28 @@ struct PlistViewerApp: App {
             #hotReloadable {
                 switch appState {
                     case .noFileOpened:
-                        Text("Please open a property list file (File → Open…).")
-                        Button("Open File…") {
-                            Task { await openFile() }
+                        VStack {
+                            Text("Please open a property list file (File → Open…).")
+                            Button("Open File…") {
+                                Task { await openFile() }
+                            }
                         }
+                        .padding()
                     case .error(let error):
-                        Text("Invalid property list file").font(.title)
-                        Text("\(error)").fontDesign(.monospaced)
+                        VStack {
+                            Text("Invalid property list file").font(.title)
+                            Text("\(error)").fontDesign(.monospaced)
+                        }
+                        .padding()
                     case .plistOpened(_, let plist):
                         ScrollView {
-                            ValueView(plist)
+                            ValueView(plist).padding()
                         }
                 }
             }
-            .padding()
+            .onDisappear {
+                appState = .noFileOpened
+            }
         }
         .defaultLaunchBehavior(.presented)
         .commands {
@@ -125,118 +144,5 @@ struct PlistViewerApp: App {
                 }
             }
         }
-    }
-}
-
-struct DictionaryView: View {
-    let keysAndValues: [(key: String, value: PlistValue)]
-    init(_ dictionary: [String: PlistValue]) {
-        self.keysAndValues = dictionary.sorted { $0.key < $1.key }
-    }
-
-    var body: some View {
-        VStack {
-            ForEach(keysAndValues, id: \.key) { key, value in
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading) {
-                        Text(key).font(.headline)
-                        LabeledValueView(value)
-                    }
-                    Spacer()
-                }
-                if key != keysAndValues.last?.key {
-                    Divider()
-                }
-            }
-        }
-    }
-}
-
-struct ArrayView: View {
-    let enumeratedArray: [(offset: Int, element: PlistValue)]
-    init(_ array: [PlistValue]) {
-        self.enumeratedArray = Array(array.enumerated())
-    }
-
-    var body: some View {
-        VStack {
-            ForEach(enumeratedArray, id: \.offset) { offset, value in
-                LabeledValueView(value)
-                if offset != enumeratedArray.last?.offset {
-                    Divider()
-                }
-            }
-        }
-    }
-}
-
-struct LabeledValueView: View {
-    let value: PlistValue
-    init(_ value: PlistValue) {
-        self.value = value
-    }
-
-    var typeDescription: String {
-        switch value {
-            case .string: "string"
-            case .bool: "bool"
-            case .real: "float"
-            case .integer: "int"
-            case .data: "data"
-            case .date: "date"
-            case .array: "array"
-            case .dictionary: "dict"
-        }
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            HStack {
-                Text("[\(typeDescription)]")
-                Spacer()
-            }
-            .frame(width: 65)
-            ValueView(value)
-        }
-    }
-}
-
-struct ValueView: View {
-    let value: PlistValue
-    init(_ value: PlistValue) {
-        self.value = value
-    }
-
-    var body: some View {
-        Group {
-            switch value {
-                case .bool(let bool):
-                    Toggle("", isOn: .constant(bool))
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                case .real(let double):
-                    TextField(value: .constant(double))
-                case .integer(let int):
-                    TextField(value: .constant(int))
-                case .string(let string):
-                    TextField(text: .constant(string))
-                case .data(let data):
-                    TextEditor(text: .constant(data.base64EncodedString()))
-                        .fontDesign(.monospaced)
-                case .date(let date):
-                    DatePicker(selection: .constant(date)) {}
-                case .array(let array):
-                    ArrayView(array)
-                case .dictionary(let dictionary):
-                    DictionaryView(dictionary)
-            }
-        }
-        .disabled()
-    }
-}
-
-extension Binding {
-    static func constant(_ value: Value) -> Self {
-        Binding(get: { value }, set: { _ in })
     }
 }
