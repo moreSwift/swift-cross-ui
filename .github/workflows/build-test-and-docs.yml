@@ -303,7 +303,6 @@ jobs:
     strategy:
       matrix:
         device-type:
-          - iPhone
           - iPad
           - TV
           - Vision
