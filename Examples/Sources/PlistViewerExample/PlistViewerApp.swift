@@ -23,9 +23,6 @@ enum PlistValue {
     case dictionary([String: PlistValue])
 
     init(_ plist: Any) {
-        print(
-            "\(#function): initializing PlistValue with type: \(type(of: plist)), raw value: \(plist)"
-        )
         self = switch plist {
             // An `NSNumber` created with a `Bool` value will have an `objCType` of `"c"`
             // (corresponding to a C `signed char`).
@@ -63,7 +60,6 @@ enum PlistValue {
                     "unsupported plist value type \(type(of: plist)) (value: \(String(reflecting: plist)))"
                 )
         }
-        print("\(#function): successfully initialized to \(self)")
     }
 }
 
@@ -76,26 +72,19 @@ struct PlistViewerApp: App {
     @Environment(\.openWindow) private var openWindow
 
     func readPlist(from url: URL) throws -> PlistValue {
-        print("\(#function): reading plist from \(url)...")
         let data = try Data(contentsOf: url)
         let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
-        print("\(#function): read successfully, initializing PlistValue...")
-        defer { print("\(#function): PlistValue initialized successfully") }
         return PlistValue(plist)
     }
 
     func openFile() async {
-        print("\(#function): waiting for the user to choose a file...")
         guard let url = await chooseFile() else { return }
-        print("\(#function): file read successfully")
         do {
             let plist = try readPlist(from: url)
             appState = .plistOpened(url, plist)
         } catch {
-            print("\(#function): error occured while reading plist: \(error)")
             appState = .error(error)
         }
-        print("\(#function): (re)opening main window...")
         openWindow(id: "main")
     }
 
@@ -110,6 +99,7 @@ struct PlistViewerApp: App {
 
     var body: some Scene {
         Window(windowTitle, id: "main") {
+            let _: Void = print("PlistViewerApp.body: top level")
             #hotReloadable {
                 switch appState {
                     case .noFileOpened:
@@ -128,6 +118,7 @@ struct PlistViewerApp: App {
                         .padding()
                     case .plistOpened(_, let plist):
                         ScrollView {
+                            let _: Void = print("PlistViewerApp.body: topmost ScrollView")
                             ValueView(plist).padding()
                         }
                 }

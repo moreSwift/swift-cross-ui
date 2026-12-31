@@ -8,8 +8,10 @@ struct DictionaryView: View {
     }
 
     var body: some View {
+        let _: Void = print("DictionaryView.body: top level")
         VStack {
             ForEach(keysAndValues, id: \.key) { key, value in
+                let _: Void = print("DictionaryView.body: in ForEach, key: \(key), value: \(value)")
                 HStack(alignment: .center) {
                     VStack(alignment: .leading) {
                         Text(key).font(.headline)
@@ -32,8 +34,10 @@ struct ArrayView: View {
     }
 
     var body: some View {
+        let _: Void = print("ArrayView.body: top level")
         VStack {
             ForEach(enumeratedArray, id: \.offset) { offset, value in
+                let _: Void = print("ArrayView.body: in ForEach, value: \(value)")
                 LabeledValueView(value)
                 if offset != enumeratedArray.last?.offset {
                     Divider()
@@ -63,6 +67,7 @@ struct LabeledValueView: View {
     }
 
     var body: some View {
+        let _: Void = print("LabeledValueView.body: top level")
         HStack(alignment: .top, spacing: 0) {
             HStack {
                 Text("[\(typeDescription)]")
@@ -81,26 +86,35 @@ struct ValueView: View {
     }
 
     var body: some View {
+        let _: Void = print("ValueView.body: top level, value: \(value)")
         Group {
             switch value {
                 case .bool(let bool):
+                    let _: Void = print("ValueView.body: bool")
                     Toggle("", isOn: .constant(bool))
                         .labelsHidden()
                         .toggleStyle(.switch)
                 case .real(let double):
+                    let _: Void = print("ValueView.body: real")
                     TextField(value: .constant(double))
                 case .integer(let int):
+                    let _: Void = print("ValueView.body: integer")
                     TextField(value: .constant(int))
                 case .string(let string):
+                    let _: Void = print("ValueView.body: string")
                     TextField(text: .constant(string))
                 case .data(let data):
+                    let _: Void = print("ValueView.body: data")
                     TextEditor(text: .constant(data.base64EncodedString()))
                         .fontDesign(.monospaced)
                 case .date(let date):
+                    let _: Void = print("ValueView.body: date")
                     DatePicker(selection: .constant(date)) {}
                 case .array(let array):
+                    let _: Void = print("ValueView.body: array")
                     ArrayView(array)
                 case .dictionary(let dictionary):
+                    let _: Void = print("ValueView.body: dictionary")
                     DictionaryView(dictionary)
             }
         }
