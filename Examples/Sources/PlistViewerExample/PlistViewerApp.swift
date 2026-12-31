@@ -56,7 +56,9 @@ enum PlistValue {
             case let dictionary as [String: Any]:
                 .dictionary(dictionary.mapValues(PlistValue.init))
             default:
-                fatalError("unsupported plist value type \(type(of: plist)) (value: \(String(reflecting: plist)))")
+                fatalError(
+                    "unsupported plist value type \(type(of: plist)) (value: \(String(reflecting: plist)))"
+                )
         }
     }
 }
