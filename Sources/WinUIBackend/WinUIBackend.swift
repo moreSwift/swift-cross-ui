@@ -7,7 +7,7 @@ import WinSDK
 import WinUI
 import WinUIInterop
 @preconcurrency import WindowsFoundation
-import Mutex
+import MutexCompat
 
 // Many force tries are required for the WinUI backend but we don't really want them
 // anywhere else so just disable the lint rule at a file level.

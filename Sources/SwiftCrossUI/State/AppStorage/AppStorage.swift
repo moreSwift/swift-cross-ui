@@ -1,5 +1,5 @@
 import Foundation
-import Mutex
+import MutexCompat
 
 let appStorageCache: Mutex<[String: any Codable & Sendable]> = Mutex([:])
 private let appStoragePublisherCache: Mutex<[String: Publisher]> = Mutex([:])
