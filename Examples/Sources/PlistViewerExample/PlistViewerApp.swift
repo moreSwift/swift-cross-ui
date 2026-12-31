@@ -181,7 +181,7 @@ struct LabeledValueView: View {
             case .string: "string"
             case .bool: "bool"
             case .real: "float"
-            case .integer: "integer"
+            case .integer: "int"
             case .data: "data"
             case .date: "date"
             case .array: "array"
@@ -195,7 +195,7 @@ struct LabeledValueView: View {
                 Text("[\(typeDescription)]")
                 Spacer()
             }
-            .frame(width: 65)
+            .frame(width: 55)
             ValueView(value)
         }
     }
