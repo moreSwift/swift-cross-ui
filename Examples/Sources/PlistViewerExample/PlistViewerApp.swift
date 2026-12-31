@@ -99,7 +99,6 @@ struct PlistViewerApp: App {
 
     var body: some Scene {
         Window(windowTitle, id: "main") {
-            let _: Void = print("PlistViewerApp.body: top level")
             #hotReloadable {
                 switch appState {
                     case .noFileOpened:
