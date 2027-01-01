@@ -38,90 +38,116 @@ extension WinUIBackend: BackendFeatures.Paths {
             }
     }
 
-    func requirePathFigure(
-        _ collection: WinUI.GeometryCollection,
-        lastPoint: Point
-    ) -> PathFigure {
-        var pathGeometry: PathGeometry
-        if collection.size > 0,
-           let castedLast = collection.getAt(collection.size - 1) as? PathGeometry
-        {
-            pathGeometry = castedLast
-        } else {
-            pathGeometry = PathGeometry()
-            collection.append(pathGeometry)
-        }
-
-        var figure: PathFigure
-        if pathGeometry.figures.size > 0 {
-            // Note: the if check and force-unwrap is necessary. You can't do an `if let`
-            // here because PathFigureCollection uses unsigned integers for its indices so
-            // `size - 1` would underflow (causing a fatalError) if it's empty.
-            figure = pathGeometry.figures.getAt(pathGeometry.figures.size - 1)!
-        } else {
-            figure = PathFigure()
-            figure.startPoint = lastPoint
-            pathGeometry.figures.append(figure)
-        }
-
-        return figure
-    }
-
-    func applyActions(_ actions: [SwiftCrossUI.Path.Action], to geometry: WinUI.GeometryCollection)
-    {
-        var lastPoint = Point(x: 0.0, y: 0.0)
+    private func generateFigures(for actions: [SwiftCrossUI.Path.Action]) -> [Figure] {
+        var figures = Array<Figure>()
+        var isLastFigureFinished = true
+        var lastPoint = SIMD2<Double>.zero
 
         for action in actions {
             switch action {
                 case .moveTo(let point):
-                    lastPoint = Point(x: Float(point.x), y: Float(point.y))
-
-                    if geometry.size > 0,
-                       let pathGeometry = geometry.getAt(geometry.size - 1) as? PathGeometry,
-                       pathGeometry.figures.size > 0
-                    {
-                        let figure = pathGeometry.figures.getAt(pathGeometry.figures.size - 1)!
-                        if figure.segments.size > 0 {
-                            let newFigure = PathFigure()
-                            newFigure.startPoint = lastPoint
-                            pathGeometry.figures.append(newFigure)
-                        } else {
-                            figure.startPoint = lastPoint
+                    lastPoint = point
+                    isLastFigureFinished = true
+                case .lineTo(let point):
+                    if isLastFigureFinished {
+                        figures.append(Figure(kind: .curve(start: lastPoint, [])))
+                    }
+                    figures[figures.count - 1].flattenInTransforms()
+                    figures[figures.count - 1].addAction(.lineTo(point))
+                    lastPoint = point
+                    isLastFigureFinished = false
+                case .quadCurve(let control, let end):
+                    if isLastFigureFinished {
+                        figures.append(Figure(kind: .curve(start: lastPoint, [])))
+                    }
+                    figures[figures.count - 1].flattenInTransforms()
+                    figures[figures.count - 1].addAction(.quadCurve(control: control, end: end))
+                    lastPoint = end
+                    isLastFigureFinished = false
+                case .cubicCurve(let control1, let control2, let end):
+                    if isLastFigureFinished {
+                        figures.append(Figure(kind: .curve(start: lastPoint, [])))
+                    }
+                    figures[figures.count - 1].flattenInTransforms()
+                    figures[figures.count - 1].addAction(.cubicCurve(
+                        control1: control1,
+                        control2: control2,
+                        end: end
+                    ))
+                    lastPoint = end
+                    isLastFigureFinished = false
+                case .rectangle(let rect):
+                    figures.append(Figure(kind: .rectangle(rect)))
+                    lastPoint = SIMD2(x: rect.x, y: rect.maxY) // Mimicking CGMutablePath
+                    isLastFigureFinished = true
+                case .circle(let center, let radius):
+                    figures.append(Figure(kind: .circle(center: center, radius: radius)))
+                    // TODO(bbrk24): Update lastPoint?
+                    isLastFigureFinished = true
+                case .arc(let center, let radius, let startAngle, let endAngle, let clockwise):
+                    let startPoint = center + SIMD2(
+                        x: radius * cos(startAngle),
+                        y: radius * sin(startAngle)
+                    )
+                    if isLastFigureFinished {
+                        figures.append(Figure(kind: .curve(start: startPoint, [])))
+                    } else {
+                        figures[figures.count - 1].flattenInTransforms()
+                        if startPoint != lastPoint {
+                            figures[figures.count - 1].addAction(.lineTo(startPoint))
                         }
                     }
-                case .lineTo(let point):
-                    let wfPoint = Point(x: Float(point.x), y: Float(point.y))
-                    defer { lastPoint = wfPoint }
+                    figures[figures.count - 1].addAction(.fromCircularArc(
+                        center: center,
+                        radius: radius,
+                        startAngle: startAngle,
+                        endAngle: endAngle,
+                        clockwise: clockwise
+                    ))
+                    lastPoint = center + SIMD2(x: radius * cos(endAngle), y: radius * sin(endAngle))
+                    isLastFigureFinished = false
+                case .transform(let transform):
+                    for i in figures.indices {
+                        figures[i].allTransforms.append(transform)
+                    }
+                    lastPoint = transform.apply(to: lastPoint)
+                case .subpath(let subpath):
+                    // TODO(bbrk24): Update lastPoint?
+                    figures.append(contentsOf: generateFigures(for: subpath))
+                case .closeSubpath:
+                    guard !isLastFigureFinished else {
+                        debugLogOnce("closeSubpath called on an empty subpath, ignoring")
+                        continue
+                    }
+                    guard let lastFigure = figures.last,
+                          case .curve(let start, let figureActions) = lastFigure.kind else
+                    {
+                        // Should never happen. If it does there's nothing to do anyways
+                        continue
+                    }
+                    figures[figures.count - 1].kind = .curve(
+                        start: start,
+                        figureActions + CollectionOfOne(.closeSubpath)
+                    )
+                    lastPoint = start
+                    isLastFigureFinished = true
+            }
+        }
 
-                    let figure = requirePathFigure(geometry, lastPoint: lastPoint)
+        return figures
+    }
 
-                    let segment = LineSegment()
-                    segment.point = wfPoint
-                    figure.segments.append(segment)
-                case .quadCurve(let control, let end):
-                    let wfControl = Point(x: Float(control.x), y: Float(control.y))
-                    let wfEnd = Point(x: Float(end.x), y: Float(end.y))
-                    defer { lastPoint = wfEnd }
+    func applyActions(
+        _ actions: [SwiftCrossUI.Path.Action],
+        to collection: WinUI.GeometryCollection
+    )
+    {
+        let figures = generateFigures(for: actions)
 
-                    let figure = requirePathFigure(geometry, lastPoint: lastPoint)
+        for figure in figures {
+            var geometry: Geometry
 
-                    let segment = QuadraticBezierSegment()
-                    segment.point1 = wfControl
-                    segment.point2 = wfEnd
-                    figure.segments.append(segment)
-                case .cubicCurve(let control1, let control2, let end):
-                    let wfControl1 = Point(x: Float(control1.x), y: Float(control1.y))
-                    let wfControl2 = Point(x: Float(control2.x), y: Float(control2.y))
-                    let wfEnd = Point(x: Float(end.x), y: Float(end.y))
-                    defer { lastPoint = wfEnd }
-
-                    let figure = requirePathFigure(geometry, lastPoint: lastPoint)
-
-                    let segment = BezierSegment()
-                    segment.point1 = wfControl1
-                    segment.point2 = wfControl2
-                    segment.point3 = wfEnd
-                    figure.segments.append(segment)
+            switch figure.kind {
                 case .rectangle(let rect):
                     let rectGeo = RectangleGeometry()
                     rectGeo.rect = Rect(
@@ -130,132 +156,78 @@ extension WinUIBackend: BackendFeatures.Paths {
                         width: Float(rect.width),
                         height: Float(rect.height)
                     )
-                    geometry.append(rectGeo)
+                    geometry = rectGeo
                 case .circle(let center, let radius):
                     let ellipse = EllipseGeometry()
                     ellipse.radiusX = radius
                     ellipse.radiusY = radius
                     ellipse.center = Point(x: Float(center.x), y: Float(center.y))
-                    geometry.append(ellipse)
-                case .arc(
-                    let center,
-                    let radius,
-                    let startAngle,
-                    let endAngle,
-                    let clockwise
-                ):
-                    let startPoint = Point(
-                        x: Float(center.x + radius * cos(startAngle)),
-                        y: Float(center.y + radius * sin(startAngle))
-                    )
-                    let endPoint = Point(
-                        x: Float(center.x + radius * cos(endAngle)),
-                        y: Float(center.y + radius * sin(endAngle))
-                    )
-                    defer { lastPoint = endPoint }
+                    geometry = ellipse
+                case .curve(let start, let figureActions):
+                    let pathFigure = PathFigure()
+                    pathFigure.startPoint = Point(x: Float(start.x), y: Float(start.y))
 
-                    let figure = requirePathFigure(geometry, lastPoint: lastPoint)
-
-                    if startPoint != lastPoint {
-                        if figure.segments.size > 0 {
-                            let connector = LineSegment()
-                            connector.point = startPoint
-                            figure.segments.append(connector)
-                        } else {
-                            figure.startPoint = startPoint
+                    for action in figureActions {
+                        switch action {
+                            case .lineTo(let point):
+                                let segment = LineSegment()
+                                segment.point = Point(x: Float(point.x), y: Float(point.y))
+                                pathFigure.segments.append(segment)
+                            case .quadCurve(let control, let end):
+                                let segment = QuadraticBezierSegment()
+                                segment.point1 = Point(x: Float(control.x), y: Float(control.y))
+                                segment.point2 = Point(x: Float(end.x), y: Float(end.y))
+                                pathFigure.segments.append(segment)
+                            case .cubicCurve(let control1, let control2, let end):
+                                let segment = BezierSegment()
+                                segment.point1 = Point(x: Float(control1.x), y: Float(control1.y))
+                                segment.point2 = Point(x: Float(control2.x), y: Float(control2.y))
+                                segment.point3 = Point(x: Float(end.x), y: Float(end.y))
+                                pathFigure.segments.append(segment)
+                            case .closeSubpath:
+                                pathFigure.isClosed = true
+                            case .arc(
+                                let center,
+                                let relativeStart,
+                                let relativeEnd,
+                                let isClockwise,
+                                let a,
+                                let b,
+                                let c
+                            ):
+                                let segment = Figure.arcToSegment(
+                                    center: center,
+                                    relativeStart: relativeStart,
+                                    relativeEnd: relativeEnd,
+                                    isClockwise: isClockwise,
+                                    a: a,
+                                    b: b,
+                                    c: c
+                                )
+                                pathFigure.segments.append(segment)
                         }
                     }
 
-                    let segment = ArcSegment()
-
-                    if clockwise {
-                        if startAngle < endAngle {
-                            segment.isLargeArc = (endAngle - startAngle > .pi)
-                        } else {
-                            segment.isLargeArc = (startAngle - endAngle < .pi)
-                        }
-                        segment.sweepDirection = .clockwise
-                    } else {
-                        if startAngle < endAngle {
-                            segment.isLargeArc = (endAngle - startAngle < .pi)
-                        } else {
-                            segment.isLargeArc = (startAngle - endAngle > .pi)
-                        }
-                        segment.sweepDirection = .counterclockwise
-                    }
-
-                    segment.point = endPoint
-                    segment.size = Size(width: Float(radius), height: Float(radius))
-
-                    figure.segments.append(segment)
-                case .transform(let transform):
-                    let matrixTransform = MatrixTransform()
-                    matrixTransform.matrix = Matrix(
-                        m11: transform.linearTransform.x,
-                        m12: transform.linearTransform.z,
-                        m21: transform.linearTransform.y,
-                        m22: transform.linearTransform.w,
-                        offsetX: transform.translation.x,
-                        offsetY: transform.translation.y
-                    )
-
-                    for case let geo? in geometry {
-                        if geo.transform == nil {
-                            geo.transform = matrixTransform
-                        } else if let group = geo.transform as? TransformGroup {
-                            group.children.append(matrixTransform)
-                        } else {
-                            let group = TransformGroup()
-                            group.children.append(geo.transform)
-                            group.children.append(matrixTransform)
-                            geo.transform = group
-                        }
-                    }
-
-                    if geometry.size > 0,
-                       let pathGeometry = geometry.getAt(geometry.size - 1) as? PathGeometry,
-                       pathGeometry.figures.contains(where: { ($0?.segments.size ?? 0) > 0 })
-                    {
-                        // Start a new PathGeometry so that transforms don't apply going forward
-                        geometry.append(PathGeometry())
-                    }
-                case .subpath(let actions):
-                    let subGeo = GeometryGroup()
-                    applyActions(actions, to: subGeo.children)
-                    geometry.append(subGeo)
-                case .closeSubpath:
-                    if geometry.size > 0,
-                       let pathGeometry = geometry.getAt(geometry.size - 1) as? PathGeometry,
-                       pathGeometry.figures.size > 0
-                    {
-                        let figure = pathGeometry.figures.getAt(pathGeometry.figures.size - 1)!
-                        figure.isClosed = true
-
-                        lastPoint = figure.startPoint
-
-                        let newFigure = PathFigure()
-                        newFigure.startPoint = lastPoint
-                        pathGeometry.figures.append(newFigure)
-                    }
+                    let pathGeo = PathGeometry()
+                    pathGeo.figures.append(pathFigure)
+                    geometry = pathGeo
             }
-        }
 
-        // Cleanup: remove empty paths
-        // Having empty paths in the geometry group causes rendering it to silently crash
-        for i in (0..<geometry.size).reversed() {
-            if let pathGeo = geometry.getAt(i) as? PathGeometry {
-                if pathGeo.figures.size > 0 {
-                    for j in (0..<pathGeo.figures.size).reversed() {
-                        if pathGeo.figures.getAt(j)!.segments.size == 0 {
-                            pathGeo.figures.removeAt(j)
-                        }
-                    }
-                }
-
-                if pathGeo.figures.size == 0 {
-                    geometry.removeAt(i)
-                }
+            let transform = figure.finalTransform
+            if transform != .identity {
+                let matrixTransform = MatrixTransform()
+                matrixTransform.matrix = Matrix(
+                    m11: transform.linearTransform.x,
+                    m12: transform.linearTransform.z,
+                    m21: transform.linearTransform.y,
+                    m22: transform.linearTransform.w,
+                    offsetX: transform.translation.x,
+                    offsetY: transform.translation.y
+                )
+                geometry.transform = matrixTransform
             }
+
+            collection.append(geometry)
         }
     }
 

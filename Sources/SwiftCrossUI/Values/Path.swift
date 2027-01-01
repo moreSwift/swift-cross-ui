@@ -145,6 +145,16 @@ public struct AffineTransform: Equatable, Sendable, CustomDebugStringConvertible
         )
     }
 
+    public func apply(to point: SIMD2<Double>) -> SIMD2<Double> {
+        // Applying a transformation to a point is equivalent to forming the 3x3 matrix shown by
+        // `debugDescription`, then multiplying by the column vector `[point.x, point.y, 1]`. The
+        // Z-coordinate of the resulting vector is always 1 and can be discarded.
+        return SIMD2(
+            x: linearTransform.x * point.x + linearTransform.y * point.y + translation.x,
+            y: linearTransform.z * point.x + linearTransform.w * point.y + translation.y
+        )
+    }
+
     public var debugDescription: String {
         let numberFormat = "%.5g"
         let a = String(format: numberFormat, linearTransform.x)
