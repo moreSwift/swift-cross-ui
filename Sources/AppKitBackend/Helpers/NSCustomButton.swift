@@ -162,7 +162,7 @@ public final class NSCustomButton: NSView {
 
         button.translatesAutoresizingMaskIntoConstraints = false
 
-        addSubview(button)
+        addSubview(button, positioned: .below, relativeTo: subviews.first)
 
         NSLayoutConstraint.activate([
             button.leadingAnchor.constraint(equalTo: leadingAnchor),
