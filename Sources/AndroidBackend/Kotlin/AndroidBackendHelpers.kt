@@ -81,11 +81,6 @@ class AndroidBackendHelpers {
         return (insets.top.toFloat() / displayMetrics.density).toInt()
     }
 
-    private var largeTextSize: Float? = null
-    private var titleTextSize: Float? = null
-    private var mediumTextSize: Float? = null
-    private var smallTextSize: Float? = null
-
     private fun getFontSizeFromResource(activity: Activity, resId: Int): Float {
         val sizePixels = TextView(activity, null, 0, resId).paint.textSize
         val displayMetrics = activity.resources.displayMetrics
@@ -100,47 +95,19 @@ class AndroidBackendHelpers {
         }
     }
 
-    fun clearTextSizeCache() {
-        largeTextSize = null
-        titleTextSize = null
-        mediumTextSize = null
-        smallTextSize = null
-    }
+    // Not cached here: AndroidBackend.resolveTextStyle caches the sizes it makes from these.
 
-    fun getLargeTextSize(activity: Activity): Float {
-        val size =
-            largeTextSize
-                ?: getFontSizeFromResource(activity, R.style.TextAppearance_DeviceDefault_Large)
-        largeTextSize = size
-        return size
-    }
+    fun getLargeTextSize(activity: Activity): Float =
+        getFontSizeFromResource(activity, R.style.TextAppearance_DeviceDefault_Large)
 
-    fun getTitleTextSize(activity: Activity): Float {
-        val size =
-            titleTextSize
-                ?: getFontSizeFromResource(
-                    activity,
-                    R.style.TextAppearance_DeviceDefault_WindowTitle,
-                )
-        titleTextSize = size
-        return size
-    }
+    fun getTitleTextSize(activity: Activity): Float =
+        getFontSizeFromResource(activity, R.style.TextAppearance_DeviceDefault_WindowTitle)
 
-    fun getMediumTextSize(activity: Activity): Float {
-        val size =
-            mediumTextSize
-                ?: getFontSizeFromResource(activity, R.style.TextAppearance_DeviceDefault_Medium)
-        mediumTextSize = size
-        return size
-    }
+    fun getMediumTextSize(activity: Activity): Float =
+        getFontSizeFromResource(activity, R.style.TextAppearance_DeviceDefault_Medium)
 
-    fun getSmallTextSize(activity: Activity): Float {
-        val size =
-            smallTextSize
-                ?: getFontSizeFromResource(activity, R.style.TextAppearance_DeviceDefault_Small)
-        smallTextSize = size
-        return size
-    }
+    fun getSmallTextSize(activity: Activity): Float =
+        getFontSizeFromResource(activity, R.style.TextAppearance_DeviceDefault_Small)
 
     fun isNightMode(activity: Activity): Boolean {
         var uiModeNight =

@@ -121,6 +121,19 @@ public final class AndroidBackend: BaseAppBackend {
     static let maxLocaleCacheSize = 25
     var localeCache = Deque<(Foundation.Locale, AndroidKit.Locale)>()
 
+    // Layout updates and measures every text on every update, and each of
+    // those takes JNI calls; these let updates that change nothing skip them
+    // (AndroidBackend+TextCaches.swift).
+    var textStyles = FIFOCache<TextStyleKey, TextStyle>(
+        capacity: AndroidBackend.maxTextStyleCacheSize
+    )
+    var resolvedTextStyles:
+        [SwiftCrossUI.Font.TextStyle: SwiftCrossUI.Font.TextStyle.Resolved] = [:]
+    var textViewStates = WidgetTable<TextViewState>()
+    var textSizes = FIFOCache<TextSizeKey, SIMD2<Int>>(
+        capacity: AndroidBackend.maxTextSizeCacheSize
+    )
+
     public init() {
         helpers = AndroidBackendHelpers(environment: Self.env)
 
@@ -370,8 +383,26 @@ public final class AndroidBackend: BaseAppBackend {
     public func setRootEnvironmentChangeHandler(
         to action: @escaping @Sendable @MainActor () -> Void
     ) {
-        // TODO(stackotter): Listen for system theme changes
-        // and call helpers.clearTextSizeCache()
+        // TODO(stackotter): Listen for system theme changes.
+        //
+        // The text caches (AndroidBackend+TextCaches.swift) don't need
+        // clearing today: they belong to this backend, which lives as long as
+        // the activity. The configuration changes that affect text (font
+        // scale, display size, dark mode, locale, bold text) recreate the
+        // activity, which runs the app's entry point again and makes a new
+        // backend with empty caches.
+        //
+        // That stops being true if the app keeps its activity through such a
+        // change (`android:configChanges` in its manifest) and this handler
+        // updates the environment instead. Then, before the update, clear:
+        // - `textStyles`: their line heights are pixels, from the font scale
+        //   and density, and their typefaces have the old weights;
+        // - `textSizes`: the sizes are pixels, measured with the old font
+        //   scale, density, typeface weights and locale;
+        // - `textViewStates`: otherwise text views whose content and style key
+        //   are unchanged keep the old style applied;
+        // - `resolvedTextStyles`: these are in sp, and so don't change with
+        //   the font scale, but they'd change with the theme's text sizes.
     }
 
     public func computeWindowEnvironment(
@@ -501,10 +532,23 @@ public final class AndroidBackend: BaseAppBackend {
         content: String,
         environment: EnvironmentValues
     ) {
-        let textView = textView.as(AndroidKit.TextView.self)!
-        let content = JavaString(content, environment: Self.env)
-        textView.setText(content.as(CharSequence.self))
-        getTextStyle(from: environment).apply(to: textView)
+        // Layout calls this for every text on every update; setting the same
+        // text again makes Android lay it out again.
+        let styleKey = textStyleKey(for: environment)
+        let previous = textViewStates[textView]
+        guard previous?.content != content || previous?.style != styleKey else {
+            return
+        }
+
+        let view = textView.as(AndroidKit.TextView.self)!
+        if previous?.content != content {
+            let javaContent = JavaString(content, environment: Self.env)
+            view.setText(javaContent.as(CharSequence.self))
+        }
+        if previous?.style != styleKey {
+            getTextStyle(for: styleKey, in: environment).apply(to: view)
+        }
+        textViewStates[textView] = TextViewState(content: content, style: styleKey)
     }
 
     public func size(
@@ -514,8 +558,48 @@ public final class AndroidBackend: BaseAppBackend {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
+        guard text.utf8.count <= Self.maxCachedTextLength else {
+            return measureOnNewTextView(
+                text,
+                proposedWidth: proposedWidth,
+                proposedHeight: proposedHeight,
+                environment: environment
+            )
+        }
+        let key = TextSizeKey(
+            text: text,
+            style: textStyleKey(for: environment),
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            scale: environment.windowScaleFactor
+        )
+        if let size = textSizes[key] {
+            return size
+        }
+        let size = measureOnNewTextView(
+            text,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            environment: environment
+        )
+        textSizes.insert(size, for: key)
+        return size
+    }
+
+    /// The size of `text` on a new text view.
+    ///
+    /// Not configured with `updateTextView`, which would remember the
+    /// throwaway view in `textViewStates`.
+    private func measureOnNewTextView(
+        _ text: String,
+        proposedWidth: Int?,
+        proposedHeight: Int?,
+        environment: EnvironmentValues
+    ) -> SIMD2<Int> {
         let widget = createTextView()
-        updateTextView(widget, content: text, environment: environment)
+        let view = widget.as(AndroidKit.TextView.self)!
+        view.setText(JavaString(text, environment: Self.env).as(CharSequence.self))
+        getTextStyle(from: environment).apply(to: view)
 
         // 0x80000000 = View.MeasureSpec.AT_MOST
         // 0x3FFFFFFF = View.MeasureSpec.makeMeasureSpec(Int32.max, View.MeasureSpec.UNSPECIFIED)

@@ -24,9 +24,6 @@ class AndroidBackendHelpers: JavaObject {
     func getSafeAreaTopInset(_ activity: Activity?) -> Int32
 
     @JavaMethod
-    func clearTextSizeCache()
-
-    @JavaMethod
     func getLargeTextSize(_ activity: Activity?) -> Float
 
     @JavaMethod
