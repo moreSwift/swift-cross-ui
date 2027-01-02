@@ -37,7 +37,7 @@ extension AppKitBackend: BackendFeatures.TextViews {
     }
 
     public func createTextView() -> Widget {
-        let field = NSTextField(wrappingLabelWithString: "")
+        let field = NSLabelTextField(wrappingLabelWithString: "")
         // Somewhat unintuitively, this changes the behaviour of the text field even
         // though it's not editable. It prevents the text from resetting to default
         // styles when clicked (yeah that happens...)
